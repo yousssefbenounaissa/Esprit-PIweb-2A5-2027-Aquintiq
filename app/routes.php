@@ -10,7 +10,7 @@ return [
   'irrigation' => ['ModuleController', 'front'],
   'marketplace' => ['ModuleController', 'front'],
   'planting' => ['ModuleController', 'front'],
-  'training' => ['ModuleController', 'front'],
+  'training' => ['TrainingController', 'front'],
   'equipment' => ['ModuleController', 'front'],
   'login'   => ['AuthController', 'login'],
   'logout'  => ['AuthController', 'logout'],
@@ -23,6 +23,6 @@ return [
   'admin-irrigation' => ['ModuleController', 'back'],
   'admin-marketplace' => ['ModuleController', 'back'],
   'admin-planting' => ['ModuleController', 'back'],
-  'admin-training' => ['ModuleController', 'back'],
+  'admin-training' => ['TrainingController', 'back'],
   'admin-equipment' => ['ModuleController', 'back'],
 ];

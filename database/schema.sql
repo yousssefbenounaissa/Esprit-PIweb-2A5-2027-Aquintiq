@@ -61,15 +61,54 @@ CREATE TABLE plan_task (
 
 -- Module Formation
 CREATE TABLE course (
-  id INT AUTO_INCREMENT PRIMARY KEY, trainer_id INT NOT NULL, title VARCHAR(120) NOT NULL,
+  id INT AUTO_INCREMENT PRIMARY KEY, trainer_id INT NOT NULL, title VARCHAR(120) NOT NULL, description TEXT NULL,
+  article TEXT NULL, video_url VARCHAR(500) NULL,
   level ENUM('Débutant','Intermédiaire','Avancé') DEFAULT 'Débutant', duration_h INT,
+  capacity SMALLINT UNSIGNED NOT NULL DEFAULT 30, status ENUM('Publié','Brouillon') NOT NULL DEFAULT 'Publié',
   FOREIGN KEY (trainer_id) REFERENCES user(id)
+) ENGINE=InnoDB;
+
+-- Links de ressources gérés depuis le Back Office
+CREATE TABLE course_link (
+  id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, url VARCHAR(2048) NOT NULL,
+  FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Avis réels : un apprenant ne peut noter qu'une seule fois chaque formation
+CREATE TABLE course_review (
+  id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, user_id INT NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL, comment VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_course_review_user (course_id, user_id),
+  CONSTRAINT chk_course_review_rating CHECK (rating BETWEEN 1 AND 5),
+  FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE course_chat_message (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, farmer_id INT NOT NULL,
+  sender_id INT NOT NULL, body TEXT NOT NULL, sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  read_at DATETIME NULL,
+  INDEX idx_course_chat_thread (course_id, farmer_id, id),
+  INDEX idx_course_chat_unread (farmer_id, read_at),
+  FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE,
+  FOREIGN KEY (farmer_id) REFERENCES user(id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 CREATE TABLE enrollment (
   id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, user_id INT NOT NULL,
-  status VARCHAR(20) DEFAULT 'Inscrit', enrolled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('Inscrit','En cours','Terminé','Annulé') NOT NULL DEFAULT 'Inscrit', progress TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  enrolled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (course_id, user_id),
   FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Recherches actives enregistrées (métier avancé du module Formations)
+CREATE TABLE training_search (
+  id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, label VARCHAR(80) NOT NULL,
+  keyword VARCHAR(80) NOT NULL DEFAULT '', level VARCHAR(20) NULL, max_duration_h SMALLINT UNSIGNED NULL,
+  only_open TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, label), FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Module Équipement
