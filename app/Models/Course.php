@@ -220,7 +220,11 @@ class Course extends Model
     /** Convertit les URLs vidéo YouTube en URL d'intégration ; conserve les vidéos mp4 web. */
     public static function videoSource(?string $url): ?string
     {
-        if (!$url || !self::validWebUrl($url)) return null;
+        if (!$url) return null;
+        if (preg_match('~^uploads/training/[a-f0-9]{32}\.(?:mp4|webm)$~i', $url)) {
+            return rtrim((string) BASE_URL, '/') . '/' . ltrim($url, '/');
+        }
+        if (!self::validWebUrl($url)) return null;
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $path = (string) parse_url($url, PHP_URL_PATH);
         $id = null;
@@ -232,7 +236,7 @@ class Course extends Model
             $id ??= $query['v'] ?? null;
         }
         if ($id !== null && preg_match('/^[A-Za-z0-9_-]{11}$/', $id)) return 'https://www.youtube.com/embed/' . $id;
-        return strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'mp4' ? $url : null;
+        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['mp4', 'webm'], true) ? $url : null;
     }
 
     /** Places occupées = inscriptions non annulées (on peut exclure une inscription, ex. celle qu'on modifie). */

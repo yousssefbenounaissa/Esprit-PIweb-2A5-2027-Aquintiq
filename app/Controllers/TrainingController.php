@@ -459,6 +459,13 @@ class TrainingController extends Controller
     // ---------- Cours : validation PHP puis INSERT / UPDATE ----------
     private function saveCourse(?int $id): void
     {
+        $videoUpload = $_FILES['video_file'] ?? null;
+        $hasVideoUpload = is_array($videoUpload) && (int) ($videoUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        $currentCourse = $id !== null ? Course::find($id) : null;
+        $videoUrlInput = trim((string) ($_POST['video_url'] ?? ''));
+        if (!$hasVideoUpload && $videoUrlInput === '' && $currentCourse) {
+            $videoUrlInput = (string) ($currentCourse['video_url'] ?? '');
+        }
         $d = [
             'title'       => trim((string) ($_POST['title'] ?? '')),
             'description' => trim((string) ($_POST['description'] ?? '')),
@@ -468,7 +475,7 @@ class TrainingController extends Controller
             'capacity'    => trim((string) ($_POST['capacity'] ?? '')),
             'status'      => (string) ($_POST['status'] ?? ''),
             'article'     => trim((string) ($_POST['article'] ?? '')),
-            'video_url'   => trim((string) ($_POST['video_url'] ?? '')),
+            'video_url'   => $videoUrlInput,
             'links'       => trim((string) ($_POST['links'] ?? '')),
         ];
         $e = [];
@@ -479,8 +486,14 @@ class TrainingController extends Controller
         elseif (Course::titleExists($d['title'], $id))                    $e['title'] = 'Un cours porte déjà ce titre.';                      // C1
         if (mb_strlen($d['description']) > 1000)                          $e['description'] = 'Description : 1000 caractères maximum.';
         if (mb_strlen($d['article']) > 12000)                             $e['article'] = 'Article : 12000 caractères maximum.';
-        if (mb_strlen($d['video_url']) > 500)                              $e['video_url'] = 'URL vidéo : 500 caractères maximum.';
-        elseif ($d['video_url'] !== '' && Course::videoSource($d['video_url']) === null) $e['video_url'] = 'Utilisez une URL YouTube valide ou une URL de vidéo MP4.';
+        if ($hasVideoUpload) {
+            $uploadError = $this->validateTrainingVideoUpload($videoUpload);
+            if ($uploadError !== null) $e['video_file'] = $uploadError;
+        } elseif (mb_strlen($d['video_url']) > 500) {
+            $e['video_url'] = 'URL vidéo : 500 caractères maximum.';
+        } elseif ($d['video_url'] !== '' && Course::videoSource($d['video_url']) === null) {
+            $e['video_url'] = 'Utilisez une URL YouTube valide ou une URL de vidéo MP4/WebM.';
+        }
         $links = preg_split('/\R/u', $d['links']) ?: [];
         $links = array_values(array_unique(array_filter(array_map('trim', $links), fn($link) => $link !== '')));
         if (count($links) > 10) $e['links'] = '10 liens maximum.';
@@ -507,6 +520,15 @@ class TrainingController extends Controller
         }
         if ($e) $this->fail('course', $d, $e, $id ? 'admin-training&edit_course=' . $id : 'admin-training');
 
+        $oldVideoUrl = (string) ($currentCourse['video_url'] ?? '');
+        if ($hasVideoUpload) {
+            $storedVideo = $this->storeTrainingVideo($videoUpload);
+            if ($storedVideo === null) {
+                $this->fail('course', $d, ['video_file' => 'Impossible d’enregistrer la vidéo. Vérifiez les droits du dossier uploads/training.'], $id ? 'admin-training&edit_course=' . $id : 'admin-training');
+            }
+            $d['video_url'] = $storedVideo;
+        }
+
         $course = new Course();
         $course->setTrainerId((int) $d['trainer_id']);
         $course->setTitle($d['title']);
@@ -517,9 +539,59 @@ class TrainingController extends Controller
         $course->setStatus($d['status']);
         $course->setArticle($d['article']);
         $course->setVideoUrl($d['video_url']);
-        if ($id === null) { $id = Course::create($course->toRow()); flash('ok', 'Cours créé.'); }
-        else              { $course->setId($id); Course::update((int) $course->getId(), $course->toRow()); flash('ok', 'Cours modifié.'); }
-        Course::replaceLinks((int) $id, $links);
+        $coursePersisted = false;
+        try {
+            if ($id === null) { $id = Course::create($course->toRow()); flash('ok', 'Cours créé.'); }
+            else              { $course->setId($id); Course::update((int) $course->getId(), $course->toRow()); flash('ok', 'Cours modifié.'); }
+            $coursePersisted = true;
+            Course::replaceLinks((int) $id, $links);
+        } catch (\Throwable $exception) {
+            if ($hasVideoUpload && !$coursePersisted) $this->deleteStoredTrainingVideo($d['video_url']);
+            throw $exception;
+        }
+        if ($oldVideoUrl !== '' && $oldVideoUrl !== $d['video_url']) $this->deleteStoredTrainingVideo($oldVideoUrl);
+    }
+
+    /** Valide une vidéo importée sans faire confiance au nom ou au type fourni par le navigateur. */
+    private function validateTrainingVideoUpload(array $file): ?string
+    {
+        $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) return 'La vidéo dépasse la limite d’import configurée par PHP.';
+        if ($error !== UPLOAD_ERR_OK) return 'Échec de l’import de la vidéo. Réessayez.';
+        if ((int) ($file['size'] ?? 0) < 1 || (int) $file['size'] > 100 * 1024 * 1024) return 'La vidéo doit peser moins de 100 Mo.';
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        if ($tmp === '' || !is_uploaded_file($tmp)) return 'Fichier importé invalide.';
+        if (!class_exists(\finfo::class)) return 'La détection du format vidéo est indisponible sur ce serveur.';
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmp);
+        return in_array($mime, ['video/mp4', 'video/webm'], true) ? null : 'Format non pris en charge. Choisissez une vidéo MP4 ou WebM.';
+    }
+
+    /** Stocke la vidéo avec un nom aléatoire dans le répertoire réservé aux vidéos de formation. */
+    private function storeTrainingVideo(array $file): ?string
+    {
+        $tmp = (string) ($file['tmp_name'] ?? '');
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $extension = match ($finfo->file($tmp)) {
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
+            default => null,
+        };
+        if ($extension === null) return null;
+        try { $name = bin2hex(random_bytes(16)) . '.' . $extension; }
+        catch (\Throwable) { return null; }
+        $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'training';
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) return null;
+        if (!move_uploaded_file($tmp, $directory . DIRECTORY_SEPARATOR . $name)) return null;
+        return 'uploads/training/' . $name;
+    }
+
+    /** Supprime uniquement les vidéos gérées par ce module, jamais une URL externe. */
+    private function deleteStoredTrainingVideo(string $url): void
+    {
+        if (!preg_match('~^uploads/training/[a-f0-9]{32}\.(?:mp4|webm)$~i', $url)) return;
+        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $url);
+        if (is_file($path)) @unlink($path);
     }
 
     private function deleteCourse(int $id): void

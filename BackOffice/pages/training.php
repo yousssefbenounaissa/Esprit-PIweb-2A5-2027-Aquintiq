@@ -10,6 +10,8 @@ $ecourse = fn(string $k) => isset($errC[$k]) ? '<span class="field-error">' . e(
 $ce  = fn(string $k) => isset($errE[$k]) ? 'invalid' : '';
 $enrChip = fn(string $s) => '<span class="tr-chip ' . ['Terminé' => 'ok', 'En cours' => 'info', 'Inscrit' => 'info', 'Annulé' => 'off'][$s] . '">' . e($s) . '</span>';
 $page = url('admin-training');
+$videoValue = (string) $fc('video_url');
+$isUploadedVideo = str_starts_with($videoValue, 'uploads/training/');
 ?>
 <link rel="stylesheet" href="<?= asset('css/training.css') ?>">
 <section class="content">
@@ -20,7 +22,7 @@ $page = url('admin-training');
 <section class="card tcard" id="courses">
   <div class="tcard-head"><h2><?= $editCourse ? 'Modifier le cours #' . (int) $editCourse['id'] : 'Ajouter un cours' ?></h2>
     <?php if ($editCourse): ?><a class="btn-sec" href="<?= e($page) ?>">Annuler</a><?php endif; ?></div>
-  <form class="bform" method="post" action="<?= e($page) ?>" data-tvalidate novalidate>
+  <form class="bform" method="post" action="<?= e($page) ?>" enctype="multipart/form-data" data-tvalidate novalidate>
     <?= csrfField() ?>
     <input type="hidden" name="action" value="<?= $editCourse ? 'course_update' : 'course_create' ?>">
     <?php if ($editCourse): ?><input type="hidden" name="id" value="<?= (int) $editCourse['id'] ?>"><?php endif; ?>
@@ -39,7 +41,8 @@ $page = url('admin-training');
       <?php foreach (App\Models\Course::STATUSES as $s): ?><option <?= ($fc('status') ?: 'Publié') === $s ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?>
     </select><?= $ec('status') ?></label>
     <label class="span2">Description (facultatif)<textarea name="description" maxlength="1000" data-label="La description" data-max="1000" class="<?= $cc('description') ?>"><?= e((string) $fc('description')) ?></textarea><?= $ec('description') ?></label>
-    <label class="span2">Lien vidéo YouTube ou URL MP4<input type="url" name="video_url" value="<?= e((string) $fc('video_url')) ?>" maxlength="500" placeholder="https://youtu.be/…" class="<?= $cc('video_url') ?>"><?= $ecourse('video_url') ?></label>
+    <label class="span2">Lien vidéo YouTube ou URL MP4<input type="url" name="video_url" value="<?= $isUploadedVideo ? '' : e($videoValue) ?>" maxlength="500" placeholder="https://youtu.be/…" class="<?= $cc('video_url') ?>"><?= $ecourse('video_url') ?></label>
+    <label class="span2">Ou importer une vidéo depuis votre ordinateur (MP4 ou WebM, 100 Mo maximum)<input type="file" name="video_file" accept="video/mp4,video/webm,.mp4,.webm" class="<?= $cc('video_file') ?>"><?php if ($isUploadedVideo): ?><small>Une vidéo importée est déjà associée à ce cours. Importer un nouveau fichier la remplacera.</small><?php endif; ?><?= $ecourse('video_file') ?></label>
     <label class="span2">Article détaillé<textarea name="article" maxlength="12000" rows="8" placeholder="Rédigez le contenu de la formation…" class="<?= $cc('article') ?>"><?= e((string) $fc('article')) ?></textarea><?= $ecourse('article') ?></label>
     <label class="span2">Liens utiles (une URL HTTP ou HTTPS par ligne, 10 maximum)<textarea name="links" rows="4" placeholder="https://…" class="<?= $cc('links') ?>"><?= e((string) $fcLinks) ?></textarea><?= $ecourse('links') ?></label>
     <div class="full"><button class="btn-add" type="submit"><?= $editCourse ? 'Enregistrer' : '+ Ajouter' ?></button></div>
