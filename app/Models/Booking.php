@@ -1,6 +1,7 @@
 <?php
 namespace App\Models;
 
+<<<<<<< HEAD
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -8,10 +9,13 @@ use DateTimeZone;
  * Module Partage d'équipements – entité Réservation (table booking).
  * Clés étrangères : equipment_id → equipment, renter_id → user (le locataire).
  */
+=======
+>>>>>>> origin/AZIZ-BARBAR
 class Booking extends Model
 {
     protected static string $table = 'booking';
     protected static array $fillable = ['equipment_id', 'renter_id', 'start_date', 'end_date', 'status'];
+<<<<<<< HEAD
 
     public const STATUSES = ['En attente', 'Confirmée', 'Terminée', 'Annulée'];
     public const ACTIVE   = ['En attente', 'Confirmée'];
@@ -136,4 +140,6 @@ class Booking extends Model
                                 FROM booking b JOIN equipment e ON e.id = b.equipment_id")->fetch();
         return ['pending' => (int) $r['pending'], 'confirmed' => (int) $r['confirmed'], 'revenue' => (float) $r['revenue']];
     }
+=======
+>>>>>>> origin/AZIZ-BARBAR
 }

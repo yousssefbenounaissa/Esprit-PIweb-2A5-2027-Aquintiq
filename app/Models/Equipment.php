@@ -1,14 +1,18 @@
 <?php
 namespace App\Models;
 
+<<<<<<< HEAD
 /**
  * Module Partage d'équipements – entité Équipement (table equipment).
  * Un équipement appartient à un utilisateur (owner_id) et se loue à la journée (daily_rate_dt, en DT).
  */
+=======
+>>>>>>> origin/AZIZ-BARBAR
 class Equipment extends Model
 {
     protected static string $table = 'equipment';
     protected static array $fillable = ['owner_id', 'name', 'type', 'daily_rate_dt', 'status'];
+<<<<<<< HEAD
 
     public const TYPES    = ['Tracteur', 'Irrigation', 'Traitement', 'Labour', 'Récolte', 'Transport', 'Autre'];
     public const STATUSES = ['Disponible', 'Loué', 'Maintenance'];
@@ -80,4 +84,6 @@ class Equipment extends Model
         $r = self::db()->query("SELECT COUNT(*) AS total, SUM(status = 'Disponible') AS dispo, SUM(status = 'Maintenance') AS maint FROM equipment")->fetch();
         return ['total' => (int) $r['total'], 'dispo' => (int) $r['dispo'], 'maint' => (int) $r['maint']];
     }
+=======
+>>>>>>> origin/AZIZ-BARBAR
 }
