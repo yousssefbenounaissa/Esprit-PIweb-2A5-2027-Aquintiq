@@ -1,0 +1,45 @@
+/* Module Partage d'équipements (Front Office + Back Office) – couleurs de brand.css */
+
+/* ---------- Back Office ---------- */
+.eq-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.4rem}
+.eq-stats .card{padding:1rem 1.2rem;margin:0}
+.eq-stats span{display:block;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.eq-stats strong{font:600 1.5rem 'Poppins',sans-serif;color:var(--navy)}
+.eq-filter{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.eq-filter input,.eq-filter select{padding:.45rem .6rem;font:inherit;font-size:.88rem;border:1px solid var(--line);border-radius:4px;background:#fff;min-width:0}
+.bform .eq-total,.eq-total{font-weight:600;color:var(--forest)}
+
+/* ---------- Front Office ---------- */
+.eq{padding:2rem 0 3.5rem}
+.eq-tabs{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;border-bottom:2px solid var(--line);margin-bottom:1.8rem}
+.eq-tabs a{padding:.6rem 1.1rem;text-decoration:none;font:600 .92rem 'Poppins',sans-serif;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.eq-tabs a.on,.eq-tabs a:hover{color:var(--navy);border-bottom-color:var(--lime)}
+.eq-tabs .eq-login{margin-left:auto;font-weight:400;font-size:.85rem;color:var(--sky)}
+.eq .eq-filter{margin-bottom:1.5rem}
+.eq .eq-filter input[type=search]{flex:1 1 240px}
+.eq-panel{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--lime);border-radius:4px 24px 4px 4px;padding:1.4rem 1.6rem;margin-bottom:2rem}
+.eq-panel h2{font-size:1.25rem}
+.eq-sub{color:var(--muted);margin-top:-.3rem}
+.eq .form select{display:block;width:100%;margin-top:.35rem;padding:.7rem .2rem;font:inherit;background:transparent;border:0;border-bottom:2px solid var(--line);color:var(--ink);outline:0}
+.eq .form select:focus{border-color:var(--leaf)}
+.eq .form select.invalid{border-color:#B3261E}
+.eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.2rem}
+.eq-card{background:var(--paper);border:1px solid var(--line);border-radius:4px 24px 4px 24px;padding:1.2rem 1.3rem;display:flex;flex-direction:column;gap:.3rem}
+.eq-card h3{margin:.3rem 0 0;font-size:1.1rem}
+.eq-card .btn,.eq-card .btn-link{margin-top:auto;align-self:flex-start}
+.eq-card-top{display:flex;justify-content:space-between;align-items:center}
+.eq-type{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--leaf);font-weight:600}
+.eq-owner{margin:0;font-size:.88rem;color:var(--muted)}
+.eq-price{margin:.2rem 0 .6rem;font:600 1.15rem 'Poppins',sans-serif;color:var(--navy)}
+.eq-price small{font:400 .8rem 'Open Sans',sans-serif;color:var(--muted)}
+.eq-muted{color:var(--muted);font-size:.9rem}
+.btn-link{color:var(--sky);font-weight:600;text-decoration:none;margin-left:1rem}.eq-card .btn-link{margin-left:0}
+.btn-link:hover{text-decoration:underline}
+/* éléments repris du Back Office, absents de style.css */
+.eq .chip{display:inline-block;padding:.15rem .7rem;font-size:.78rem;font-weight:600;border-radius:2px 10px 2px 10px}
+.eq .chip.ok{background:rgba(95,206,6,.2);color:var(--forest)}.eq .chip.info{background:rgba(2,183,242,.18);color:var(--blue)}.eq .chip.off{background:#ECE8DA;color:var(--muted)}
+.eq .r{text-align:right;white-space:nowrap}
+.eq .act{color:var(--sky);font-weight:600;text-decoration:none;margin-left:.9rem;font-size:.85rem}.eq .act:hover{text-decoration:underline}.eq .act.del{color:#B3261E}
+.eq .inline-form{display:inline;margin:0}
+.eq .link-btn{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+@media(max-width:640px){.eq-tabs .eq-login{margin-left:0}}
