@@ -1,7 +1,12 @@
 <?php
 function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
-function asset(string $path): string { return BASE_URL . '/assets/' . ltrim($path, '/'); }
-function url(string $page): string { return BASE_URL . '/index.php?page=' . $page; }
+function asset(string $path): string { return BASE_URL . '/app/Views/assets/' . ltrim($path, '/'); }
+/** Adresse d'une page : url('admin-users') ou url('admin-user-form', ['id' => 3]). Les clés sont dans app/routes.php. */
+function url(string $page, array $query = []): string {
+    static $routes = null; $routes ??= require __DIR__ . '/routes.php';
+    if (!isset($routes[$page])) { $page = '404'; }
+    return BASE_URL . '/index.php?' . http_build_query(['page' => $page] + $query);
+}
 /** Classe CSS "active" si $page correspond à la page courante (navbar / sidebar) */
 function navActive(string $page, string $currentPage): string { return $page === $currentPage ? 'active' : ''; }
 /** Atelier : état du menu (sidebar Back Office) */
@@ -35,6 +40,7 @@ function icon(string $name, int $size = 24): string {
       'check'=>'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
       'x'=>'<path d="M6 6l12 12M18 6L6 18"/>',
       'pin'=>'<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+      'handshake'=>'<path d="M3 12l4-4 4 2 3-2 5 4M3 12l5 5 2-1 2 2 3-2 3 1 3-3M3 12v-1M21 12v-1"/>',
       'mail'=>'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 7 9-7"/>',
     ];
     return '<svg class="ic" width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.($p[$name] ?? '').'</svg>';
@@ -82,4 +88,84 @@ function destroySession(): void
         setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $c['path'], 'domain' => $c['domain'], 'secure' => $c['secure'], 'httponly' => true, 'samesite' => 'Lax']);
     }
     if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
+}
+
+/* ---------- Contrôle d'accès (atelier Sessions et Sécurité) ---------- */
+/** Exige une session ouverte, sinon redirection vers la connexion. */
+function requireAuth(): array
+{
+    if (empty($_SESSION['user'])) { header('Location: ' . url('login')); exit; }
+    return $_SESSION['user'];
+}
+/** Exige un rôle précis (ex. « Administrateur »), sinon réponse HTTP 403. */
+function requireRole(string $role): array
+{
+    $u = requireAuth();
+    if (($u['role'] ?? '') !== $role) { require_once __DIR__ . '/Controllers/ErrorController.php'; (new ErrorController())->forbidden(); exit; }
+    return $u;
+}
+/** Redirige vers une page puis arrête le script (POST → Redirect → GET). */
+function redirect(string $page, array $query = []): never { header('Location: ' . url($page, $query)); exit; }
+
+/** Envoi SMTP intégré (sans bibliothèque) : STARTTLS (port 587) ou SSL (port 465). Renvoie true si le serveur a accepté le message. */
+function smtpSend(string $to, string $subject, string $body): bool {
+    $host = MAIL_SMTP_HOST; $port = defined('MAIL_SMTP_PORT') ? (int) MAIL_SMTP_PORT : 587; $secure = defined('MAIL_SMTP_SECURE') ? MAIL_SMTP_SECURE : 'tls';
+    $user = defined('MAIL_SMTP_USER') ? MAIL_SMTP_USER : ''; $pass = defined('MAIL_SMTP_PASS') ? MAIL_SMTP_PASS : '';
+    $from = $user !== '' ? $user : (defined('MAIL_FROM') ? MAIL_FROM : 'no-reply@localhost');   // Gmail impose l'expéditeur = le compte
+    $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port, $errno, $errstr, 10);
+    if (!$fp) return false;
+    stream_set_timeout($fp, 10);
+    $read = function () use ($fp): string {
+        $r = '';
+        while (($l = fgets($fp, 515)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; }
+        return $r;
+    };
+    $cmd = function (string $c, string $ok) use ($fp, $read): bool {
+        if ($c !== '') fwrite($fp, $c . "\r\n");
+        return str_starts_with($read(), $ok);
+    };
+    $ehlo = 'EHLO ' . (preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['SERVER_NAME'] ?? 'localhost') ?: 'localhost');
+    $okAll = $cmd('', '220') && $cmd($ehlo, '250');
+    if ($okAll && $secure === 'tls') {
+        $okAll = $cmd('STARTTLS', '220') && @stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) && $cmd($ehlo, '250');
+    }
+    if ($okAll && $user !== '') $okAll = $cmd('AUTH LOGIN', '334') && $cmd(base64_encode($user), '334') && $cmd(base64_encode($pass), '235');
+    $okAll = $okAll && $cmd('MAIL FROM:<' . $from . '>', '250') && $cmd('RCPT TO:<' . $to . '>', '25') && $cmd('DATA', '354');   // $to est une adresse déjà validée (filter_var)
+    if ($okAll) {
+        $msg = 'From: ' . APP_NAME . ' <' . $from . ">\r\nTo: <" . $to . ">\r\nSubject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\nDate: " . date('r') . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($body));
+        fwrite($fp, $msg . "\r\n.\r\n");
+        $okAll = str_starts_with($read(), '250');
+    }
+    @fwrite($fp, "QUIT\r\n"); @fclose($fp);
+    return $okAll;
+}
+
+/** Envoie un e-mail texte : par SMTP si MAIL_SMTP_HOST est défini dans config.php, sinon par mail() de PHP. Si l'envoi échoue (XAMPP non configuré), le message est gardé dans app/storage/mails/ (dossier protégé par .htaccess). */
+function sendMail(string $to, string $subject, string $body): bool {
+    if (defined('MAIL_SMTP_HOST') && MAIL_SMTP_HOST !== '') {
+        $sent = smtpSend($to, $subject, $body);
+    } else {
+        $from = defined('MAIL_FROM') ? MAIL_FROM : 'no-reply@localhost';
+        $headers = 'From: ' . APP_NAME . ' <' . $from . ">\r\nContent-Type: text/plain; charset=UTF-8\r\n";
+        $sent = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers);
+    }
+    if (!$sent) {
+        $dir = __DIR__ . '/storage/mails';
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        @file_put_contents($dir . '/' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.txt', "To: $to\nSubject: $subject\n\n$body");
+    }
+    return $sent;
+}
+
+/** Adresse complète (absolue) d'une page, pour les liens envoyés par e-mail. APP_URL (config) = adresse du dossier du projet ; sinon on la déduit de la requête. */
+function absoluteUrl(string $page, array $query = []): string {
+    if (defined('APP_URL') && APP_URL !== '') return rtrim(APP_URL, '/') . '/index.php?' . http_build_query(['page' => $page] + $query);
+    return (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . url($page, $query);   // url() contient déjà le dossier du projet
+}
+
+/** La requête vient-elle de la machine du serveur elle-même (XAMPP en local) ? Faux derrière un proxy. Sert uniquement au mode démo du « mot de passe oublié ». */
+function isLocalClient(): bool {
+    if (defined('MAIL_DEV_LINK') && MAIL_DEV_LINK === false) return false;
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) || !empty($_SERVER['HTTP_FORWARDED'])) return false;
+    return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 }

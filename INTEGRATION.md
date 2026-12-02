@@ -1,23 +1,21 @@
-# Intégration – correspondance avec l'atelier
+# Intégration – correspondance avec l'exemple du prof (mon-projet-activites)
 
-| Étape atelier | Où dans le projet |
+| Exemple du prof | Dans AQUINTIQ |
 |---|---|
-| Structure MVC + point d'entrée | `index.php`, `config.php`, `app/` |
-| Assets déplacés dans `assets/` | `assets/{css,js,img,lib}` ; `asset()` dans `helpers.php` |
-| Front : blocs communs → `includes/` | `FrontOffice/includes/{head,spinner,navbar,footer,scripts}.php` |
-| Front : `layout.php` assemble les includes | `FrontOffice/layout.php` |
-| Menu actif (`navActive`) | `helpers.php`, `includes/navbar.php` |
-| Back : blocs communs → `partials/` | `BackOffice/partials/{head,sidebar,header,footer,scripts}.php` |
-| Back : `layout.php` | `BackOffice/layout.php` |
-| Fonctions sidebar `isActive`, `isOpen`, `isCollapsed`, `groupIsExpanded` | `helpers.php`, `partials/sidebar.php` (groupe « Modules » repliable) |
-| Contrôleur de base `render()` | `app/Controllers/Controller.php` |
-| 1 page = 1 vue + 1 contrôleur (les 13 pages « module » partagent `ModuleController`) | `app/Controllers/*Controller.php`, `FrontOffice/pages/ et BackOffice/pages/` |
-| Routes | `app/routes.php` (liste explicite, `?page=dashboard` fonctionne) |
-| Modèles | `app/Models/Model.php` (CRUD générique) + 1 classe par entité |
-| Base de données | `database/schema.sql` |
+| `config.php` : classe `config`, `getConnexion()` | `config.php` (même classe, même méthode) |
+| `app/Models/Activity.php` : attributs privés, constructeur, getters/setters | `app/Models/*.php` : 1 classe par entité (18 entités), même écriture |
+| `app/Controllers/ActivityController.php` : `addActivity`, `getAllActivities`, `getActivityById`, `updateActivity`, `deleteActivity` | `app/Controllers/*Controller.php` : `addFarm`, `getAllFarms`, `getFarmById`, `updateFarm`, `deleteFarm`… |
+| `views/FrontOffice/*.php`, `views/BackOffice/*.php` | `app/Views/pages/` (+ `includes/` Front, `partials/` Back) (chaque page appelle directement ses contrôleurs) |
+| `activites-liste.php` / `activite-form.php` / `delete-activite.php` | Modèle à copier : `users-liste.php` / `user-form.php` / `delete-user.php` |
+| `app/Views/assets/` | `app/Views/assets/{css,js,img,lib}` |
 
-## Pour chaque membre
-1. Dans votre contrôleur (ex. `FarmsController`, `AdminFarmsController`) : remplacez le corps de `index()` par vos appels aux modèles (`Farm::all()`, `Plot::where('farm_id', $id)`…).
-2. Créez vos vues dans `FrontOffice/pages/` et `BackOffice/pages/` (uniquement le HTML spécifique, jamais head/footer).
-3. Pour une nouvelle page : vue + contrôleur (`$area`, `$page`, `$title`) + une ligne dans `routes.php`.
-4. Importez `database/schema.sql` dans phpMyAdmin.
+Ajouts par rapport à l'exemple (atelier Sessions et Sécurité) : `app/init.php` (session durcie, en-têtes de sécurité, expiration 30 min),
+`app/helpers.php` (CSRF, messages flash, `requireAuth()`, `requireRole()`), suppression en POST + jeton CSRF, validation PHP et JS.
+
+## Pour chaque membre : transformer son module
+1. Ouvrez `app/Views/pages/module-admin.php` : c'est le squelette commun (affiché par `ModuleController::admin`) (tableaux d'exemple). Les classes de votre module existent déjà : `app/Models/X.php` et `app/Controllers/XController.php`.
+2. Créez vos pages sur le modèle du module Utilisateurs : `xxxs-liste.php` (liste), `xxx-form.php` (ajout et modification dans la même page), `delete-xxx.php` (suppression en POST + CSRF).
+3. Chaque page commence par `require_once __DIR__ . '/../../init.php';` puis `requireRole('Administrateur')`, et se termine par `../partials/bottom.php`.
+4. Déclarez vos nouvelles pages dans `app/routes.php` (clé => fichier), puis utilisez `url('ma-cle')` dans vos liens.
+5. Validation sur tous vos formulaires : JavaScript (`data-validate` + `app/Views/assets/js/validate.js`) **et** PHP (méthode `validate()` de votre contrôleur).
+6. Importez `database/schema.sql` dans phpMyAdmin.

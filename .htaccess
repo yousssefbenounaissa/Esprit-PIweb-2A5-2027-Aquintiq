@@ -1,0 +1,4 @@
+# Fichier de configuration (mot de passe de la base) : jamais accessible depuis le navigateur
+<Files "config.php">
+  Require all denied
+</Files>

@@ -1,13 +1,18 @@
 <?php
-namespace App\Controllers;
+require_once __DIR__ . '/Controller.php';
 
-class HomeController extends Controller
-{
-    protected string $area  = 'front';
-    protected string $page  = 'home';
-    protected string $title = 'Accueil | AQUINTIQ';
+/** Contrôleur de la page d'accueil : fournit les modules présentés sur la page. */
+class HomeController extends Controller {
+    public function getModules(): array {
+        return modules();
+    }
 
-    public function index(): void { $this->render('home'); }
+    // ---------- Pages (vues dans app/Views/pages) ----------
 
-    public function notFound(): void { $this->page = '404'; $this->title = '404 | AQUINTIQ'; $this->render('404'); }
+    /** Page « index » (vue : app/Views/pages/index.php) */
+    public function index(): void {
+        $title = 'Accueil | AQUINTIQ'; $currentPage = 'home';
+        $m = $this->getModules();
+        $this->render('index', get_defined_vars(), null, 'front');
+    }
 }

@@ -1,67 +1,37 @@
 <?php
-namespace App\Controllers;
+require_once __DIR__ . '/Controller.php';
+require_once __DIR__ . '/UserController.php';
+require_once __DIR__ . '/PasswordResetController.php';
 
-use App\Models\User;
-use PDOException;
-use RuntimeException;
-
-/** Paramètres du compte : nom, téléphone, photo de profil. Route : index.php?page=account */
-class AccountController extends Controller
-{
-    protected string $area  = 'front';
-    protected string $page  = 'account';
-    protected string $title = 'Mon compte | AQUINTIQ';
+/** Paramètres du compte connecté : nom, téléphone, photo de profil. Utilisé par app/Views/pages/account.php. */
+class AccountController extends Controller {
 
     private const MAX_BYTES = 2097152; // 2 Mo
 
-    public function index(): void
-    {
-        if (empty($_SESSION['user'])) { header('Location: ' . url('login')); exit; }
-        $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+    /**
+     * Enregistre le profil. Lance une RuntimeException (message affichable) si une donnée est invalide.
+     * Renvoie ['photoChanged' => bool, 'photo' => ?string] pour mettre la session à jour.
+     */
+    public function saveProfile(int $id, string $name, string $phone, ?array $file, bool $removePhoto): array {
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 80)                    throw new RuntimeException('Entrez votre nom complet (2 à 80 caractères).');
+        if ($phone !== '' && !preg_match('/^[0-9+()\s.\-]{6,20}$/', $phone))  throw new RuntimeException('Numéro de téléphone invalide.');
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') $this->save();   // se termine par une redirection
-
-        $flash = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-        try { $u = User::find((int) $_SESSION['user']['id']); } catch (PDOException $e) { $u = null; }
-        $u ??= $_SESSION['user'] + ['phone' => null];
-
-        $this->render('account', ['u' => $u, 'csrf' => $_SESSION['csrf'], 'flash' => $flash]);
-    }
-
-    private function save(): void
-    {
-        if (!hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) $this->done('err', 'Session expirée, veuillez réessayer.');
-
-        $id    = (int) $_SESSION['user']['id'];
-        $name  = trim((string) ($_POST['name'] ?? ''));
-        $phone = trim((string) ($_POST['phone'] ?? ''));
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 80)                    $this->done('err', 'Entrez votre nom complet (2 à 80 caractères).');
-        if ($phone !== '' && !preg_match('/^[0-9+()\s.\-]{6,20}$/', $phone))  $this->done('err', 'Numéro de téléphone invalide.');
-
-        $data   = ['name' => $name, 'phone' => $phone !== '' ? $phone : null];
-        $newFile = null;
+        $users = new UserController();
+        $newFile = null; $photoChanged = false; $photo = null;
+        $oldPhoto = $users->getUserById($id)['photo'] ?? null;
+        if ($file && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $newFile = $photo = $this->storePhoto($file, $id); $photoChanged = true;
+        } elseif ($removePhoto) {
+            $photoChanged = true;
+        }
         try {
-            $old  = User::find($id)['photo'] ?? null;
-            $file = $_FILES['photo'] ?? null;
-            if ($file && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                $newFile = $this->storePhoto($file, $id);
-                $data['photo'] = $newFile;
-            } elseif (!empty($_POST['remove_photo'])) {
-                $data['photo'] = null;
-            }
-            User::update($id, $data);
-            if (array_key_exists('photo', $data)) $this->deletePhoto($old);
-        } catch (RuntimeException $e) {
-            $this->done('err', $e->getMessage());
+            $users->updateProfile($id, $name, $phone !== '' ? $phone : null, $photoChanged, $photo);
         } catch (PDOException $e) {
             if ($newFile) $this->deletePhoto($newFile);
-            $this->done('err', 'Enregistrement impossible. La colonne « photo » existe-t-elle ? Exécutez database/add_photo.sql.');
+            throw new RuntimeException('Enregistrement impossible. La colonne « photo » existe-t-elle ? Exécutez database/add_photo.sql.');
         }
-
-        $_SESSION['user']['name'] = $name;
-        if (array_key_exists('photo', $data)) $_SESSION['user']['photo'] = $data['photo'];
-        $this->done('ok', 'Modifications enregistrées.');
+        if ($photoChanged) $this->deletePhoto($oldPhoto);
+        return ['photoChanged' => $photoChanged, 'photo' => $photo];
     }
 
     /** Vérifie l'image, la recadre en carré 256 px (si GD est disponible) et renvoie le nom du fichier créé. */
@@ -77,7 +47,7 @@ class AccountController extends Controller
         if (!$info || !isset($types[$info[2]]))   throw new RuntimeException('Format non pris en charge (JPG, PNG ou WebP).');
         if ($info[0] * $info[1] > 25000000)       throw new RuntimeException('Image trop grande (25 mégapixels maximum).');
 
-        $dir = dirname(__DIR__, 2) . '/uploads/avatars';
+        $dir = dirname(__DIR__) . '/uploads/avatars';
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new RuntimeException('Dossier uploads/avatars introuvable.');
         $base = 'u' . $id . '_' . bin2hex(random_bytes(6));   // le nom ne vient jamais de l'utilisateur
 
@@ -101,15 +71,64 @@ class AccountController extends Controller
     private function deletePhoto(?string $file): void
     {
         if ($file && preg_match('/^u\d+_[a-f0-9]{12}\.(jpg|png|webp)$/', $file)) {
-            @unlink(dirname(__DIR__, 2) . '/uploads/avatars/' . $file);
+            @unlink(dirname(__DIR__) . '/uploads/avatars/' . $file);
         }
     }
 
-    /** Message à usage unique, puis retour sur la page (évite le renvoi du formulaire). */
-    private function done(string $type, string $text): void
-    {
-        $_SESSION['flash'] = ['type' => $type, 'text' => $text];
-        header('Location: ' . url('account'));
-        exit;
+    // ---------- Pages (vues dans app/Views/pages) ----------
+
+    /** Page « account » (vue : app/Views/pages/account.php) */
+    public function index(): void {
+        $me = requireAuth();
+        $csrf = csrfToken();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {   // POST → Redirect → GET
+            if (!csrfValid()) {
+                flash('err', 'Session expirée, veuillez réessayer.');
+            } else {
+                try {
+                    $r = (new AccountController())->saveProfile((int) $me['id'], trim((string) ($_POST['name'] ?? '')), trim((string) ($_POST['phone'] ?? '')), $_FILES['photo'] ?? null, !empty($_POST['remove_photo']));
+                    $_SESSION['user']['name'] = trim((string) $_POST['name']);
+                    if ($r['photoChanged']) $_SESSION['user']['photo'] = $r['photo'];
+                    flash('ok', 'Modifications enregistrées.');
+                } catch (RuntimeException $e) {
+                    flash('err', $e->getMessage());
+                }
+            }
+            redirect('account');
+        }
+
+        $flash = takeFlash();
+        try { $u = (new UserController())->getUserById((int) $me['id']); } catch (PDOException $e) { $u = null; }
+        $u ??= $me + ['phone' => null];
+        $title = 'Mon compte | AQUINTIQ'; $currentPage = 'account';
+        $this->render('account', get_defined_vars(), null, 'front');
+    }
+
+    /** Action « account-password » : changer son mot de passe (ancien mot de passe obligatoire, POST + jeton CSRF), puis retour sur « account ». */
+    public function password(): void {
+        $me = requireAuth();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrfValid()) {
+                flash('err', 'Session expirée, veuillez réessayer.');
+            } else {
+                try {
+                    $users = new UserController();
+                    $u = $users->getUserById((int) $me['id']);
+                    $current = (string) ($_POST['current'] ?? ''); $new = (string) ($_POST['password'] ?? '');
+                    if (!$u || !password_verify($current, $u['password_hash']))      flash('err', 'Mot de passe actuel incorrect.');
+                    elseif ($msg = PasswordResetController::passwordError($new, (string) ($_POST['confirm'] ?? ''))) flash('err', $msg);
+                    elseif ($new === $current)                                        flash('err', 'Le nouveau mot de passe doit être différent de l’ancien.');
+                    else {
+                        $users->updatePassword((int) $me['id'], $new);
+                        session_regenerate_id(true);
+                        flash('ok', 'Mot de passe modifié.');
+                    }
+                } catch (PDOException $e) {
+                    flash('err', 'Modification impossible (base de données).');
+                }
+            }
+        }
+        redirect('account');
     }
 }

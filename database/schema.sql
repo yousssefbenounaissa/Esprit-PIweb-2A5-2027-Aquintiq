@@ -11,6 +11,12 @@ CREATE TABLE user (
   FOREIGN KEY (role_id) REFERENCES role(id)
 ) ENGINE=InnoDB;
 
+-- Mot de passe oublié : jeton à usage unique (seul son hachage SHA-256 est stocké), valable 1 heure
+CREATE TABLE password_reset (
+  id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE, expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Module Fermes
 CREATE TABLE farm (
   id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, technician_id INT NULL,
@@ -23,6 +29,7 @@ CREATE TABLE plot (
   area_ha DECIMAL(8,2), soil_moisture TINYINT UNSIGNED,
   FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (crop_id) REFERENCES crop(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+INSERT INTO crop (name, water_need_mm) VALUES ('Tomate',600),('Pomme de terre',500),('Olivier',400),('Blé',450),('Piment',550),('Dattier',900),('Orge',350);
 
 -- Module Irrigation
 CREATE TABLE pump (
@@ -82,6 +89,17 @@ CREATE TABLE booking (
   id INT AUTO_INCREMENT PRIMARY KEY, equipment_id INT NOT NULL, renter_id INT NOT NULL, start_date DATE NOT NULL, end_date DATE NOT NULL,
   status ENUM('En attente','Confirmée','Terminée','Annulée') DEFAULT 'En attente',
   FOREIGN KEY (equipment_id) REFERENCES equipment(id) ON DELETE CASCADE, FOREIGN KEY (renter_id) REFERENCES user(id)
+) ENGINE=InnoDB;
+
+-- Module Partenaires
+CREATE TABLE partner (
+  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, logo VARCHAR(150), type ENUM('Coopérative','Fournisseur','École','Institution','Autre') DEFAULT 'Autre',
+  url VARCHAR(200), city VARCHAR(60), status ENUM('Actif','Inactif') DEFAULT 'Actif'
+) ENGINE=InnoDB;
+CREATE TABLE partnership (
+  id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, start_date DATE, end_date DATE,
+  status ENUM('Brouillon','En cours','Terminé') DEFAULT 'Brouillon',
+  FOREIGN KEY (partner_id) REFERENCES partner(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Formulaire de contact (Front Office)

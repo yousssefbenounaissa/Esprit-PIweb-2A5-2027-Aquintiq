@@ -1,33 +1,32 @@
 <?php
-namespace App\Controllers;
+require_once __DIR__ . '/Controller.php';
 
-/**
- * Pages « module » du Front Office (farms, irrigation…) et du Back Office (admin-farms, admin-irrigation…).
- * Un seul contrôleur pour les 13 pages : la clé du module est lue dans l'URL (?page=farms ou ?page=admin-farms).
- * Quand un membre de l'équipe écrit le vrai CRUD de son module, il crée son propre contrôleur
- * et remplace la ligne correspondante dans app/routes.php.
- */
-class ModuleController extends Controller
-{
-    public function front(): void { $this->show('front', ''); }
+/** Contrôleur des pages de départ des modules : retrouve un module (libellé, entités, données d'exemple). */
+class ModuleController extends Controller {
+    public function getModule(string $key): ?array {
+        return modules()[$key] ?? null;
+    }
 
-    public function back(): void { $this->requireRole('Administrateur'); $this->show('back', 'admin-'); }
+    public function getAllModules(): array {
+        return modules();
+    }
 
-    private function show(string $area, string $prefix): void
-    {
-        $page = preg_replace('/[^a-z0-9\-]/', '', strtolower($_GET['page'] ?? ''));
-        $key  = ($prefix !== '' && str_starts_with($page, $prefix)) ? substr($page, strlen($prefix)) : $page;
-        $all  = modules();
+    // ---------- Pages (vues dans app/Views/pages) ----------
 
-        if (!isset($all[$key]) || ($area === 'front' && empty($all[$key]['front']))) {
-            http_response_code(404);
-            (new HomeController())->notFound();
-            return;
-        }
+    /** Page de départ d'un module (Front Office) : vue app/Views/pages/module.php */
+    public function show(string $moduleKey): void {
+        $m = $this->getModule($moduleKey);
+        if (!$m || empty($m['front'])) { (new ErrorController())->notFound(); return; }
+        $title = $m['label'] . ' | AQUINTIQ'; $currentPage = $moduleKey;
+        $this->render('module', get_defined_vars(), null, 'front');
+    }
 
-        $this->area  = $area;
-        $this->page  = $page;
-        $this->title = ($area === 'back' ? 'Admin – ' : '') . $all[$key]['label'] . ' | AQUINTIQ';
-        $this->render('module', ['key' => $key, 'm' => $all[$key]]);
+    /** Page de départ d'un module (Back Office, administrateurs) : vue app/Views/pages/module-admin.php */
+    public function admin(string $moduleKey): void {
+        requireRole('Administrateur');
+        $m = $this->getModule($moduleKey);
+        if (!$m) { (new ErrorController())->notFound(); return; }
+        $title = 'Admin – ' . $m['label'] . ' | AQUINTIQ'; $currentPage = 'admin-' . $moduleKey;
+        $this->render('module-admin', get_defined_vars(), null, 'back');
     }
 }

@@ -1,28 +1,36 @@
 <?php
-// Atelier étape 11 : une page = une clé => [Contrôleur, méthode]
+// Clé de page => [Contrôleur, méthode, arguments]. index.php appelle la méthode du contrôleur, qui prépare les données et affiche la vue. url('clé') s'en sert pour fabriquer tous les liens (menus, redirections, formulaires).
+// Quand un membre remplace la page d'un module par son CRUD, il change seulement la ligne de son module.
 return [
   // ---------- Front Office ----------
-  'home'    => ['HomeController', 'index'],
-  'about'   => ['AboutController', 'index'],
+  '404' => ['ErrorController', 'notFound'],
+  '403' => ['ErrorController', 'forbidden'],
+  'home' => ['HomeController', 'index'],
+  'about' => ['AboutController', 'index'],
   'contact' => ['ContactController', 'index'],
-  '404'     => ['HomeController', 'notFound'],
-  'farms' => ['ModuleController', 'front'],
-  'irrigation' => ['ModuleController', 'front'],
-  'marketplace' => ['ModuleController', 'front'],
-  'planting' => ['ModuleController', 'front'],
-  'training' => ['ModuleController', 'front'],
-  'equipment' => ['ModuleController', 'front'],
-  'login'   => ['AuthController', 'login'],
-  'logout'  => ['AuthController', 'logout'],
+  'login' => ['AuthController', 'login'],
+  'logout' => ['AuthController', 'logout'],
   'account' => ['AccountController', 'index'],
-  // ---------- Back Office ----------
-  'dashboard'       => ['DashboardController', 'index'],   // atelier : index.php?page=dashboard
+  'account-password' => ['AccountController', 'password'],
+  'forgot' => ['PasswordResetController', 'forgot'],
+  'reset' => ['PasswordResetController', 'reset'],
+  'farms' => ['ModuleController', 'show', ['farms']],
+  'irrigation' => ['ModuleController', 'show', ['irrigation']],
+  'marketplace' => ['ModuleController', 'show', ['marketplace']],
+  'planting' => ['ModuleController', 'show', ['planting']],
+  'training' => ['ModuleController', 'show', ['training']],
+  'equipment' => ['ModuleController', 'show', ['equipment']],
+  'partners' => ['ModuleController', 'show', ['partners']],
+  // ---------- Back Office (administrateurs) ----------
   'admin-dashboard' => ['DashboardController', 'index'],
   'admin-users' => ['UserController', 'index'],
-  'admin-farms' => ['ModuleController', 'back'],
-  'admin-irrigation' => ['ModuleController', 'back'],
-  'admin-marketplace' => ['ModuleController', 'back'],
-  'admin-planting' => ['ModuleController', 'back'],
-  'admin-training' => ['ModuleController', 'back'],
-  'admin-equipment' => ['ModuleController', 'back'],
+  'admin-user-form' => ['UserController', 'form'],
+  'admin-user-delete' => ['UserController', 'delete'],
+  'admin-farms' => ['ModuleController', 'admin', ['farms']],
+  'admin-irrigation' => ['ModuleController', 'admin', ['irrigation']],
+  'admin-marketplace' => ['ModuleController', 'admin', ['marketplace']],
+  'admin-planting' => ['ModuleController', 'admin', ['planting']],
+  'admin-training' => ['ModuleController', 'admin', ['training']],
+  'admin-equipment' => ['ModuleController', 'admin', ['equipment']],
+  'admin-partners' => ['ModuleController', 'admin', ['partners']],
 ];
