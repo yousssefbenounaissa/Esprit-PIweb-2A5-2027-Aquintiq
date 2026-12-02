@@ -1,11 +1,18 @@
 <?php
-namespace App\Controllers;
+require_once __DIR__ . '/Controller.php';
 
-class AboutController extends Controller
-{
-    protected string $area  = 'front';
-    protected string $page  = 'about';
-    protected string $title = 'À propos | AQUINTIQ';
+/** Contrôleur de la page « À propos » : fournit la liste de l'équipe. */
+class AboutController extends Controller {
+    public function getTeam(): array {
+        return ['Ahmed Hech', 'Ahmed Kbaier', 'Youssef Ben Ounaissa', 'Hedi Aoun', 'Aziz Zayeni', 'Mohamed Taher Aziz Barbar'];
+    }
 
-    public function index(): void { $this->render('about'); }
+    // ---------- Pages (vues dans app/Views/pages) ----------
+
+    /** Page « about » (vue : app/Views/pages/about.php) */
+    public function index(): void {
+        $team = (new AboutController())->getTeam();
+        $title = 'À propos | AQUINTIQ'; $currentPage = 'about';
+        $this->render('about', get_defined_vars(), null, 'front');
+    }
 }

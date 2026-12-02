@@ -13,17 +13,25 @@ AQUINTIQ is a web platform linked to a solar-powered smart irrigation prototype 
 ### Frontend
 - HTML5, CSS3 (feuilles de style maison, couleurs tirées du logo), JavaScript, icônes et graphiques en SVG intégrés (aucune bibliothèque externe)
 ### Backend
-- PHP 8 (MVC architecture), MySQL (PDO)
+- PHP 8 (modèles / contrôleurs / vues), MySQL (PDO)
 
 ## Architecture
+Architecture de l'atelier « Template Integration » (MVC, `app/`, point d'entrée unique `index.php`) :
+
 ```
-app/Controllers   -> receive requests, call the models, choose the view
-app/Models        -> data access (PDO)
-FrontOffice   -> layout.php + includes/ (head, spinner, navbar, footer, scripts) + pages/
-BackOffice    -> layout.php + partials/ (head, sidebar, header, footer, scripts) + pages/
-app/routes.php    -> page key => [Controller, method]
-assets     -> css, js, img, lib
+index.php              -> point d'entrée : index.php?page=<clé> (clés dans app/routes.php)
+config.php             -> classe config : config::getConnexion() (PDO)
+app/Models/            -> Model.php + 1 classe par entité : attributs privés, constructeur, getters, setters, fromArray (pas de SQL)
+app/Controllers/       -> Controller.php + 1 contrôleur par entité : addX, getAllXs, getXById, updateX, deleteX en PDO préparé
+app/Views/pages/       -> vues en HTML pur (Front : index, login, contact, account... / Back : dashboard, users-liste, user-form...) ; la logique est dans les contrôleurs
+app/Views/includes/    -> composants communs du Front Office (head, spinner, navbar, footer, scripts)
+app/Views/layout.php      -> mise en page Back Office
+app/Views/partials/    -> composants communs du Back Office (head, sidebar, header, footer, scripts)
+app/Views/assets/      -> css, fonts, images, js, lib, scss
+app/helpers.php, app/routes.php, app/init.php, app/modules.php
+database/schema.sql   -> base MySQL
 ```
+Chaque page est un fichier PHP qui appelle directement ses contrôleurs, comme dans l'exemple (formulaire d'ajout et de modification dans la même page, `delete-xxx.php` pour la suppression).
 
 ## Contributors
 - Ahmed Hech
@@ -32,6 +40,7 @@ assets     -> css, js, img, lib
 - Hedi Aoun
 - Aziz Zayeni
 - Mohamed Taher Aziz Barbar
+- Haidar Fouchali
 
 ## Academic Context
 Developed at **Esprit School of Engineering – Tunisia**
@@ -42,7 +51,7 @@ PIWeb 2A5 | 2026–2027
 - Access control: the whole Back Office requires a logged-in **Administrateur** (not logged in → redirect to login, wrong role → HTTP 403)
 - CSRF token on every POST form, `htmlspecialchars` on every output, PDO prepared statements (`ATTR_EMULATE_PREPARES = false`), `password_hash` / `password_verify`
 - HTTP headers: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy`
-- Validation on all forms: JavaScript (`assets/js/validate.js`, `login.js`) **and** PHP (server side, always authoritative)
+- Validation on all forms: JavaScript (`app/Views/assets/js/validate.js`, `login.js`) **and** PHP (server side, always authoritative)
 
 ## Getting Started
 ### With XAMPP (Windows)
@@ -55,7 +64,7 @@ cd Esprit-PIweb-2A5-2027-Aquintiq
 3. Open `http://localhost/phpmyadmin`, go to **Import** and import `database/schema.sql` (creates the `aquintiq` database, the tables and the 3 roles).
 4. Check `config.php` (defaults for XAMPP: host `localhost`, db `aquintiq`, user `root`, empty password).
 5. Open the site:
-   - Front Office: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=home`
+   - Front Office: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/` (accueil)
    - Login / sign up: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=login`
    - Back Office (administrators only): `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=admin-dashboard`
 
@@ -67,9 +76,19 @@ Other administrators: new sign-ups are always **Agriculteur**. Sign up once, the
 ### Without XAMPP (PHP built-in server)
 ```bash
 php -S localhost:8000
-# http://localhost:8000/index.php?page=home
+# http://localhost:8000/
 ```
 (MySQL must still be running with `database/schema.sql` imported.)
 
 ## Acknowledgments
 Thanks to the Esprit School of Engineering teaching staff for their guidance.
+
+## Mot de passe : changer, oublié
+
+- **Changer** : page « Mon compte » (`index.php?page=account`) → ancien mot de passe + nouveau (8 caractères minimum) + confirmation.
+- **Oublié** : lien « Mot de passe oublié ? » sur la page de connexion → `forgot` (saisie de l'e-mail) → e-mail avec un **lien à usage unique valable 1 heure** → `reset` (nouveau mot de passe). Le mot de passe actuel n'est jamais envoyé : il est haché (`password_hash`), donc introuvable ; on envoie un lien.
+- Sécurité : jeton aléatoire de 64 caractères (seul son hachage SHA-256 est stocké, table `password_reset`), même réponse que l'e-mail existe ou non, un seul e-mail par minute et par compte, CSRF, ancien lien supprimé après usage.
+- Base déjà importée : exécuter `database/update-mot-de-passe.sql` une fois.
+- **Mode démonstration** : sur votre propre machine (XAMPP), si l'envoi d'e-mails n'est pas configuré, la page affiche directement le lien de réinitialisation (jamais pour un visiteur distant). Rien à configurer pour tester.
+- **Envoi réel des e-mails (Gmail)** : le projet contient un envoi SMTP intégré, aucune configuration de XAMPP n'est nécessaire. Copiez `config.local.php.example` en `config.local.php` (ignoré par Git) et remplissez-le, ou décommentez les lignes `MAIL_SMTP_*` de `config.php` et mettez votre adresse Gmail et un **mot de passe d'application Google** (compte Google > Sécurité > activer la validation en 2 étapes > « Mots de passe des applications »). Décommentez aussi `APP_URL` (adresse de votre site) pour que le lien de l'e-mail soit correct.
+- **Sans configuration** : le message n'est pas perdu, il est enregistré dans `app/storage/mails/*.txt` (dossier protégé par `.htaccess`) : ouvrez le fichier pour copier le lien (pratique pour une démonstration).

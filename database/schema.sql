@@ -11,18 +11,33 @@ CREATE TABLE user (
   FOREIGN KEY (role_id) REFERENCES role(id)
 ) ENGINE=InnoDB;
 
+-- Mot de passe oublié : jeton à usage unique (seul son hachage SHA-256 est stocké), valable 1 heure
+CREATE TABLE password_reset (
+  id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE, expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Module Fermes
 CREATE TABLE farm (
   id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, technician_id INT NULL,
   name VARCHAR(80) NOT NULL, region VARCHAR(60), area_ha DECIMAL(8,2),
+  water_source ENUM('Puits','Forage','Réseau SONEDE','Barrage / oued','Eau de pluie') NULL, description VARCHAR(255) NULL,
   FOREIGN KEY (owner_id) REFERENCES user(id), FOREIGN KEY (technician_id) REFERENCES user(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 CREATE TABLE crop (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(60) NOT NULL, water_need_mm INT) ENGINE=InnoDB;
 CREATE TABLE plot (
   id INT AUTO_INCREMENT PRIMARY KEY, farm_id INT NOT NULL, crop_id INT NULL, label VARCHAR(40) NOT NULL,
   area_ha DECIMAL(8,2), soil_moisture TINYINT UNSIGNED,
+  soil_type ENUM('Argileux','Sableux','Limoneux','Calcaire','Mixte') NULL,
+  irrigation_type ENUM('Goutte-à-goutte','Aspersion','Gravitaire','Manuel') NULL,
+  ph DECIMAL(3,1) NULL, planting_date DATE NULL, notes VARCHAR(255) NULL,
   FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (crop_id) REFERENCES crop(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+CREATE TABLE farm_technician (
+  farm_id INT NOT NULL, user_id INT NOT NULL, PRIMARY KEY (farm_id, user_id),
+  FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+INSERT INTO crop (name, water_need_mm) VALUES ('Tomate',600),('Pomme de terre',500),('Olivier',400),('Blé',450),('Piment',550),('Dattier',900),('Orge',350);
 
 -- Module Irrigation
 CREATE TABLE pump (
@@ -84,9 +99,23 @@ CREATE TABLE booking (
   FOREIGN KEY (equipment_id) REFERENCES equipment(id) ON DELETE CASCADE, FOREIGN KEY (renter_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
 
+-- Module Partenaires
+CREATE TABLE partner (
+  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, logo VARCHAR(150), type ENUM('Coopérative','Fournisseur','École','Institution','Autre') DEFAULT 'Autre',
+  url VARCHAR(200), city VARCHAR(60), status ENUM('Actif','Inactif') DEFAULT 'Actif'
+) ENGINE=InnoDB;
+CREATE TABLE partnership (
+  id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, start_date DATE, end_date DATE,
+  status ENUM('Brouillon','En cours','Terminé') DEFAULT 'Brouillon',
+  FOREIGN KEY (partner_id) REFERENCES partner(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Formulaire de contact (Front Office)
 CREATE TABLE contact_message (
   id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80), email VARCHAR(120), subject VARCHAR(120), message TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+-- Administrateur par défaut (mot de passe stocké haché ; tout autre compte créé par inscription = Agriculteur)
+INSERT INTO user (role_id, name, email, password_hash)
+VALUES (3, 'Ahmed Hech', 'hechahmed5@gmail.com', '$2y$10$pEva5Xv7zkXsy7ZTGqr3ceYl9C38nE7ZKTIu0.GCwuVQLUZQYgRCi');
