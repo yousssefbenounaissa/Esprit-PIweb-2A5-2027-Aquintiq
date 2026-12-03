@@ -1,0 +1,1 @@
+<script src="<?= e(asset('js/partners.js')) ?>" defer></script>

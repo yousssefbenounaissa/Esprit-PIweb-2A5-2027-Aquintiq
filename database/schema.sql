@@ -94,7 +94,7 @@ CREATE TABLE booking (
 -- Module Partenaires
 CREATE TABLE partner (
   id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, logo VARCHAR(150), type ENUM('Coopérative','Fournisseur','École','Institution','Autre') DEFAULT 'Autre',
-  url VARCHAR(200), city VARCHAR(60), status ENUM('Actif','Inactif') DEFAULT 'Actif'
+  url VARCHAR(200), status ENUM('Actif','Inactif') DEFAULT 'Actif'
 ) ENGINE=InnoDB;
 CREATE TABLE partnership (
   id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, start_date DATE, end_date DATE,

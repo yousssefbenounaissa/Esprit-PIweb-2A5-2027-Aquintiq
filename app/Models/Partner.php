@@ -7,15 +7,13 @@ class Partner extends Model {
     private ?string $logo;
     private string $type;
     private ?string $url;
-    private ?string $city;
     private string $status;
 
-    public function __construct(string $name, ?string $logo, string $type, ?string $url, ?string $city, string $status) {
+    public function __construct(string $name, ?string $logo, string $type, ?string $url, string $status) {
         $this->name = $name;
         $this->logo = $logo;
         $this->type = $type;
         $this->url = $url;
-        $this->city = $city;
         $this->status = $status;
     }
 
@@ -25,7 +23,6 @@ class Partner extends Model {
     public function getLogo(): ?string { return $this->logo; }
     public function getType(): string { return $this->type; }
     public function getUrl(): ?string { return $this->url; }
-    public function getCity(): ?string { return $this->city; }
     public function getStatus(): string { return $this->status; }
 
     // Setters
@@ -34,12 +31,11 @@ class Partner extends Model {
     public function setLogo(?string $logo): void { $this->logo = $logo; }
     public function setType(string $type): void { $this->type = $type; }
     public function setUrl(?string $url): void { $this->url = $url; }
-    public function setCity(?string $city): void { $this->city = $city; }
     public function setStatus(string $status): void { $this->status = $status; }
 
     // Transforme une ligne SQL (tableau associatif) en objet
     public static function fromArray(array $row): self {
-        $obj = new self((string) ($row['name'] ?? ''), isset($row['logo']) ? (string) $row['logo'] : null, (string) ($row['type'] ?? ''), isset($row['url']) ? (string) $row['url'] : null, isset($row['city']) ? (string) $row['city'] : null, (string) ($row['status'] ?? ''));
+        $obj = new self((string) ($row['name'] ?? ''), isset($row['logo']) ? (string) $row['logo'] : null, (string) ($row['type'] ?? ''), isset($row['url']) ? (string) $row['url'] : null, (string) ($row['status'] ?? ''));
         if (isset($row['id'])) { $obj->setId((int) $row['id']); }
         return $obj;
     }
