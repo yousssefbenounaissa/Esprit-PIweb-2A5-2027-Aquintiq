@@ -9,7 +9,7 @@ return [
   'farms' => ['ModuleController', 'front'],
   'irrigation' => ['ModuleController', 'front'],
   'marketplace' => ['ModuleController', 'front'],
-  'planting' => ['ModuleController', 'front'],
+  'planting' => ['PlantingController', 'index'],            // <-- module Plans de plantation (Hedi Aoun)
   'training' => ['ModuleController', 'front'],
   'equipment' => ['ModuleController', 'front'],
   'login'   => ['AuthController', 'login'],
@@ -22,7 +22,7 @@ return [
   'admin-farms' => ['ModuleController', 'back'],
   'admin-irrigation' => ['ModuleController', 'back'],
   'admin-marketplace' => ['ModuleController', 'back'],
-  'admin-planting' => ['ModuleController', 'back'],
+  'admin-planting' => ['AdminPlantingController', 'index'],  // <-- module Plans de plantation (Hedi Aoun)
   'admin-training' => ['ModuleController', 'back'],
   'admin-equipment' => ['ModuleController', 'back'],
 ];
