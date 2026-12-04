@@ -11,5 +11,6 @@
     <link href="<?= asset('css/brand.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/avatar.css') ?>" rel="stylesheet">
+    <link href="<?= asset('css/marketplace.css') ?>?v=3" rel="stylesheet">
 </head>
 <body>

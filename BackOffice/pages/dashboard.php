@@ -5,8 +5,6 @@ $pts=[]; foreach($vals as $i=>$v){ $pts[]=[round($pl+($W-$pl-10)*$i/6,1), round(
 $line=implode(' ',array_map(fn($p)=>$p[0].','.$p[1],$pts));
 $area=$pl.','.($H-$pb).' '.$line.' '.($W-10).','.($H-$pb);
 ?>
-<!-- ========== section start ========== -->
-<section class="content">
 <div class="page-title"><h1>Tableau de bord</h1><p>Ce qui s'est passé cette semaine</p></div>
 <div class="dash">
   <section class="card c-water">
@@ -39,5 +37,3 @@ $area=$pl.','.($H-$pb).' '.$line.' '.($W-10).','.($H-$pb);
     <?php endforeach; ?>
   </section>
 </div>
-</section>
-<!-- ========== section end ========== -->

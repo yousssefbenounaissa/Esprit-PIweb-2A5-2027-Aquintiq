@@ -11,7 +11,7 @@ $inModules = array_key_exists($currentPage, $frontModules);
     <nav class="nav-links" id="navLinks">
       <a class="<?= navActive('home', $currentPage) ?>" href="<?= url('home') ?>">Accueil</a>
       <div class="has-sub">
-        <a class="<?= $inModules ? 'active' : '' ?>" href="#" tabindex="0">Modules <span class="caret">▾</span></a>
+        <a class="<?= $inModules ? 'active' : '' ?>" href="#" tabindex="0">Nos services <span class="caret">▾</span></a>
         <div class="sub">
           <?php foreach ($frontModules as $k => $m): ?>
             <a class="<?= navActive($k, $currentPage) ?>" href="<?= url($k) ?>"><?= icon($m['icon'], 18) ?><?= e($m['label']) ?></a>

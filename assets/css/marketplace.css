@@ -1,0 +1,120 @@
+/* Module Marketplace — Front Office + Back Office (couleurs AQUINTIQ, formes « feuille ») */
+.mp-head{padding-bottom:2.6rem}.mp-head.slim{padding:2.4rem 0 2rem}
+.mp-head .kicker a{color:var(--ice);text-decoration:none}.mp-head .kicker a:hover{color:#fff}
+.mp-wrap{padding-bottom:4rem}
+
+/* recherche */
+.mp-search{display:flex;align-items:center;gap:.8rem;margin-top:1.6rem;max-width:760px;background:var(--paper);color:var(--muted);padding:.45rem .5rem .45rem 1.1rem;border-radius:4px 30px 4px 30px;box-shadow:0 14px 30px rgba(0,0,0,.2)}
+.mp-search input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink);outline:0;min-width:0;padding:.55rem 0}
+.mp-search .btn{padding:.65rem 1.4rem;border-radius:4px 22px 4px 22px;white-space:nowrap}
+
+/* catégories */
+.mp-cats{display:flex;gap:.6rem;overflow-x:auto;padding:1.6rem 0 .6rem;scrollbar-width:thin}
+.mp-cats a{flex:none;display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;background:var(--paper);border:1px solid var(--line);border-radius:4px 16px 4px 16px;text-decoration:none;font-weight:600;font-size:.9rem;color:var(--navy);transition:transform .15s}
+.mp-cats a:hover{transform:translateY(-2px);border-color:var(--leaf)}
+.mp-cats a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mp-cats b{font-size:.72rem;background:var(--cream);color:var(--muted);border-radius:99px;padding:0 .5rem}
+.mp-cats a.on b{background:var(--lime);color:var(--navy)}
+
+/* mise en page */
+.mp-layout{display:grid;grid-template-columns:260px 1fr;gap:2rem;align-items:start;margin-top:1rem}
+.mp-filters{position:sticky;top:100px;background:var(--paper);border:1px solid var(--line);border-radius:4px 26px 4px 26px;padding:1.3rem}
+.mp-filters h2{font-size:1.05rem;margin-bottom:1rem}
+.mp-filters label,.mp-form label,.mp-order label,.mp-bar label{display:block;font-weight:600;font-size:.86rem;color:var(--navy);margin-bottom:1rem}
+.mp-filters select,.mp-filters input[type=number],.mp-form input,.mp-form select,.mp-form textarea,.mp-order input,.mp-bar select{display:block;width:100%;margin-top:.3rem;padding:.55rem .6rem;font:inherit;font-weight:400;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:4px 10px 4px 10px;outline:0}
+.mp-filters select:focus,.mp-filters input:focus,.mp-form input:focus,.mp-form select:focus,.mp-form textarea:focus,.mp-order input:focus,.mp-bar select:focus{border-color:var(--leaf)}
+.mp-range{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.mp-filters label.mp-check{display:flex;gap:.5rem;align-items:center;font-weight:600}.mp-check input{width:auto;margin:0}
+.mp-filters .btn{width:100%;text-align:center;padding:.7rem 1rem}
+.mp-reset{display:block;text-align:center;margin:.8rem 0 1.2rem;font-size:.85rem;color:var(--muted)}
+.mp-sell{margin-top:.4rem}.mp-sell .ic{margin-right:.3rem}
+.mp-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.mp-bar p{margin:0}.mp-bar label{display:flex;align-items:center;gap:.6rem;margin:0}.mp-bar select{width:auto;margin:0}
+
+/* grille + cartes produit */
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.2rem}
+.mp-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:4px 28px 4px 28px;overflow:hidden;text-decoration:none;color:var(--ink);transition:transform .18s,box-shadow .18s}
+.mp-card:hover{transform:translateY(-4px);box-shadow:0 16px 30px rgba(0,28,90,.12)}
+.mp-thumb{position:relative;display:grid;place-items:center;height:150px;background:linear-gradient(150deg,#e9f6dd,#d6f1fb)}
+.mp-card:nth-child(3n+2) .mp-thumb{background:linear-gradient(150deg,#fdf1d4,#e9f6dd)}
+.mp-card:nth-child(3n) .mp-thumb{background:linear-gradient(150deg,#d6f1fb,#eef0ff)}
+.mp-emoji{font-size:4.2rem;line-height:1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.mp-cat{position:absolute;left:.7rem;top:.7rem;background:rgba(255,253,247,.92);color:var(--forest);font-size:.7rem;font-weight:700;padding:.15rem .6rem;border-radius:2px 10px 2px 10px}
+.mp-flag{position:absolute;right:.7rem;top:.7rem;font-size:.7rem;font-weight:700;padding:.15rem .6rem;border-radius:2px 10px 2px 10px}
+.mp-flag.out{background:#B3261E;color:#fff}.mp-flag.low{background:#ffe9b3;color:#7a5200}
+.mp-card.is-out{opacity:.7}.mp-card.is-out .mp-emoji{filter:grayscale(1)}
+.mp-body{display:flex;flex-direction:column;gap:.35rem;padding:1rem 1.1rem 1.2rem}
+.mp-body h3{margin:0;font-size:1.08rem}
+.mp-seller{display:flex;align-items:center;gap:.4rem;font-size:.86rem;color:var(--muted)}.mp-seller .ic{color:var(--leaf)}
+.mp-row{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin-top:.5rem;padding-top:.6rem;border-top:1px dashed var(--line)}
+.mp-price{font-family:'Poppins',sans-serif;font-weight:700;color:var(--forest);font-size:1.08rem}.mp-price small{font-weight:500;color:var(--muted);font-size:.78rem}
+.mp-qty{font-size:.78rem;font-weight:600;color:var(--sky);text-align:right}
+.mp-empty{text-align:center;background:var(--paper);border:1px dashed var(--line);border-radius:4px 28px 4px 28px;padding:3rem 1rem}.mp-empty span{font-size:3rem}
+
+/* détail produit */
+.mp-detail{display:grid;grid-template-columns:1fr 1.1fr;gap:3rem;margin-top:2rem;align-items:start}
+.mp-visual{position:relative;display:grid;place-items:center;aspect-ratio:1/.85;background:linear-gradient(150deg,#e9f6dd,#d6f1fb);border:1px solid var(--line);border-radius:90px 6px 90px 6px}
+.mp-visual span{font-size:9rem;line-height:1;filter:drop-shadow(0 10px 12px rgba(0,0,0,.18))}
+.mp-visual em{position:absolute;left:1.4rem;top:1.4rem;font-style:normal;font-weight:700;font-size:.8rem;background:var(--paper);color:var(--forest);padding:.2rem .8rem;border-radius:2px 12px 2px 12px}
+.mp-bigprice{font-family:'Poppins',sans-serif;font-weight:700;font-size:2.4rem;color:var(--forest);margin:0 0 1rem}.mp-bigprice small{font-size:1rem;color:var(--muted);font-weight:500}
+.mp-facts{list-style:none;margin:0 0 1.2rem;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:4px 22px 4px 22px}
+.mp-facts li{display:flex;align-items:center;gap:.7rem;padding:.8rem 1.1rem;border-bottom:1px dashed var(--line)}.mp-facts li:last-child{border:0}
+.mp-facts .ic{color:var(--leaf)}.mp-facts span{color:var(--muted);flex:1}.mp-facts b{color:var(--navy)}.mp-facts b.bad{color:#B3261E}
+.mp-desc{color:var(--ink);margin:0 0 1.4rem}
+.mp-order{background:var(--navy);color:#fff;border-radius:4px 26px 4px 26px;padding:1.3rem 1.4rem;display:grid;grid-template-columns:1fr 1fr;gap:.4rem 1.2rem;align-items:end}
+.mp-order label:first-of-type{grid-column:1/-1}
+.mp-order label{color:#fff;margin:0}.mp-order input{color:var(--ink)}
+.mp-total{margin:0;font-size:1.05rem}.mp-total b{color:var(--lime);font-family:'Poppins',sans-serif;font-size:1.3rem}
+.mp-order .btn{grid-column:1/-1;background:var(--lime);color:var(--navy);text-align:center}
+.btn.mp-outline{border-color:var(--navy);color:var(--navy);margin-left:.6rem}
+.mp-sub{margin:3.2rem 0 1.2rem}
+
+/* formulaire vendeur */
+.mp-form{max-width:760px;margin:2rem auto 0;background:var(--paper);border:1px solid var(--line);border-radius:4px 30px 4px 30px;padding:1.8rem 2rem}
+.mp-seller-line{display:flex;align-items:center;gap:.5rem;margin-bottom:1.4rem;padding:.6rem .9rem;background:var(--cream);border-left:3px solid var(--lime);border-radius:2px 12px 2px 12px;color:var(--navy)}
+.mp-two{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}.mp-three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem}
+.mp-actions{display:flex;gap:.6rem;flex-wrap:wrap}.mp-actions .btn.mp-outline{margin-left:0}
+.mp-errors{margin:0;padding-left:1.1rem}
+
+/* espace vendeur + admin */
+.mp-title-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.6rem}.mp-title-row .tbl-title{margin:0}
+.mp-title-row .btn{padding:.6rem 1.2rem}
+.mp-link{font-weight:600;color:var(--navy);text-decoration:none}.mp-link:hover{color:var(--leaf)}
+.tbl th.r,.tbl td.r{text-align:right}
+.mp-acts{white-space:nowrap}.mp-acts form{display:inline}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.mp-none{text-align:center;color:var(--muted);padding:1.6rem!important}
+.mp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.4rem}
+.mp-statusform select{padding:.3rem .5rem;border:1.5px solid var(--line);border-radius:4px 10px 4px 10px;background:#fff;font:inherit;font-size:.85rem}
+.admin .flash{margin:0 0 1.2rem}.flash{margin-top:1.4rem}
+
+@media(max-width:900px){
+  .mp-layout{grid-template-columns:1fr}.mp-filters{position:static}
+  .mp-detail{grid-template-columns:1fr;gap:1.6rem}.mp-visual span{font-size:6rem}
+  .mp-two,.mp-three{grid-template-columns:1fr}.mp-stats{grid-template-columns:1fr 1fr}
+  .mp-search{flex-wrap:wrap}.mp-form{padding:1.3rem}
+}
+.flash{padding:.8rem 1rem;border-radius:4px 14px 4px 14px;font-weight:600}
+.flash.ok{background:#e4f6d8;color:#0b4d2a}.flash.err{background:#fde7e7;color:#a12626}
+
+.mp-who{max-width:340px;margin:1.4rem 0 0}.mp-who label{display:block;font-weight:600;font-size:.86rem;color:var(--navy)}
+.mp-who select{display:block;width:100%;margin-top:.3rem;padding:.55rem .6rem;font:inherit;background:#fff;border:1.5px solid var(--line);border-radius:4px 10px 4px 10px}
+
+/* Mes produits : boutons d'action */
+.mp-filters .mp-mine{display:block;margin:.6rem 0 0;text-align:center}
+.mp-btn{display:inline-block;padding:.3rem .9rem;margin-left:.3rem;border:1.5px solid var(--leaf);border-radius:2px 10px 2px 10px;background:#fff;color:var(--forest);font:inherit;font-size:.85rem;font-weight:600;text-decoration:none;cursor:pointer}
+.mp-btn:hover{background:var(--leaf);color:#fff}
+.mp-btn.del{border-color:#B3261E;color:#B3261E}.mp-btn.del:hover{background:#B3261E;color:#fff}
+
+/* Boutons du filtre : même largeur, « Mes produits » juste sous « Vendre un produit » */
+.mp-filters .mp-sell,.mp-filters .btn.mp-mine{display:block;width:100%;box-sizing:border-box;text-align:center;margin-left:0;margin-right:0}
+.mp-filters .mp-sell{margin-top:.4rem;margin-bottom:0}
+.mp-filters .btn.mp-mine{margin-top:.7rem;padding:.7rem 1rem}
+
+/* Deux boutons empilés, même largeur, bien alignés */
+.mp-filters .mp-btns{display:flex;flex-direction:column;gap:.8rem;margin-top:1.2rem}
+.mp-filters .mp-btns .btn{display:block !important;width:100% !important;box-sizing:border-box !important;margin:0 !important;text-align:center;padding:.75rem 1rem}
+.mp-filters .mp-btns .btn:not(.btn-lime){background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.mp-filters .mp-btns .btn:not(.btn-lime):hover{background:var(--navy);color:#fff}
+
+.mp-order .mp-buyer{grid-column:1/-1;margin:0 0 .4rem;color:#fff}.mp-order .mp-buyer b{color:var(--lime)}

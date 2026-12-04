@@ -39,11 +39,14 @@ CREATE TABLE irrigation_event (
 -- Module Marketplace
 CREATE TABLE product (
   id INT AUTO_INCREMENT PRIMARY KEY, seller_id INT NOT NULL, name VARCHAR(80) NOT NULL,
-  price_dt DECIMAL(8,3) NOT NULL, stock INT DEFAULT 0, status ENUM('Publié','Brouillon') DEFAULT 'Publié',
+  category VARCHAR(30) NOT NULL DEFAULT 'Légumes', description VARCHAR(500) NULL,
+  price_dt DECIMAL(8,3) NOT NULL, unit VARCHAR(10) NOT NULL DEFAULT 'kg', stock INT DEFAULT 0,
+  status ENUM('Publié','Brouillon') DEFAULT 'Publié', created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (seller_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
 CREATE TABLE shop_order (
   id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, buyer_id INT NOT NULL, quantity INT NOT NULL DEFAULT 1,
+  unit_price_dt DECIMAL(8,3) NULL,
   status ENUM('En attente','Confirmée','Livrée','Annulée') DEFAULT 'En attente', ordered_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (product_id) REFERENCES product(id), FOREIGN KEY (buyer_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
@@ -89,4 +92,3 @@ CREATE TABLE contact_message (
   id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80), email VARCHAR(120), subject VARCHAR(120), message TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
-

@@ -1,5 +1,3 @@
-<!-- ========== section start ========== -->
-<section class="content">
 <div class="page-title mod-title"><span class="mod-ic"><?= icon($m['icon'], 28) ?></span><div><h1><?= e($m['label']) ?></h1><p><?= e($m['desc']) ?></p></div></div>
 <p class="note">Page de départ : le responsable du module remplace ces tableaux par son CRUD (créer, lister, modifier, supprimer).</p>
 <?php foreach ($m['entities'] as $i => [$name, $cols, $rows]): ?>
@@ -17,5 +15,3 @@
       </tbody></table></div>
   </section>
 <?php endforeach; ?>
-</section>
-<!-- ========== section end ========== -->

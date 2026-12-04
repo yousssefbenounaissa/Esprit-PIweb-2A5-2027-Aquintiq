@@ -5,11 +5,11 @@ function url(string $page): string { return BASE_URL . '/index.php?page=' . $pag
 /** Classe CSS "active" si $page correspond à la page courante (navbar / sidebar) */
 function navActive(string $page, string $currentPage): string { return $page === $currentPage ? 'active' : ''; }
 /** Atelier : état du menu (sidebar Back Office) */
-function isActive(string $page, string $currentPage): string { return $page === $currentPage ? 'active' : ''; }
+function isActive(string $page, string $currentPage): bool { return $page === $currentPage; }
 /** Un groupe est ouvert si la page courante appartient à ses pages */
-function groupIsExpanded(array $pages, string $currentPage): string { return in_array($currentPage, $pages, true) ? 'true' : 'false'; }
-function isOpen(array $pages, string $currentPage): string { return groupIsExpanded($pages, $currentPage) === 'true' ? 'open' : ''; }
-function isCollapsed(array $pages, string $currentPage): string { return groupIsExpanded($pages, $currentPage) === 'true' ? '' : 'collapsed'; }
+function groupIsExpanded(array $pages, string $currentPage): bool { return in_array($currentPage, $pages, true); }
+function isOpen(array $pages, string $currentPage): string { return groupIsExpanded($pages, $currentPage) ? 'open' : ''; }
+function isCollapsed(array $pages, string $currentPage): string { return groupIsExpanded($pages, $currentPage) ? '' : 'collapsed'; }
 function modules(): array { static $m = null; return $m ??= require __DIR__ . '/modules.php'; }
 /** Icônes SVG intégrées (trait, 24x24) — aucune bibliothèque externe */
 function icon(string $name, int $size = 24): string {
@@ -55,9 +55,9 @@ function initials(string $name): string {
     if (count($parts) > 1) $i .= mb_strtoupper(mb_substr(end($parts), 0, 1));
     return $i;
 }
-/** URL publique de la photo de profil (nom de fichier contrôlé), ou null */
+/** URL publique de la photo de profil (nom de fichier contrôlé, fichier existant), ou null : les initiales s'affichent alors */
 function avatarUrl(?string $file): ?string {
-    return ($file && preg_match('/^u\d+_[a-f0-9]{12}\.(jpg|png|webp)$/', $file)) ? BASE_URL . '/uploads/avatars/' . $file : null;
+    return ($file && preg_match('/^u\d+_[a-f0-9]{12}\.(jpg|png|webp)$/', $file) && is_file(dirname(__DIR__) . '/uploads/avatars/' . $file)) ? BASE_URL . '/uploads/avatars/' . $file : null;
 }
 /** Pastille ronde : photo si elle existe, sinon initiales. $size : '', 'lg' ou 'xl' */
 function avatarHtml(array $u, string $size = ''): string {
@@ -66,3 +66,7 @@ function avatarHtml(array $u, string $size = ''): string {
     return '<span class="avatar'.($size ? ' '.$size : '').'">'.$inner.'</span>';
 }
 
+/** Prix en dinars tunisiens : 2.5 => « 2,500 DT » */
+function dt(float|int|string|null $v): string { return number_format((float) $v, 3, ',', ' ') . ' DT'; }
+/** Quantité sans décimales inutiles : 120 => « 120 » */
+function qty(float|int|string|null $v): string { return rtrim(rtrim(number_format((float) $v, 2, ',', ' '), '0'), ','); }

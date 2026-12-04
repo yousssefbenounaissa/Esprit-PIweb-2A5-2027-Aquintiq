@@ -1,7 +1,7 @@
 # AQUINTIQ – Smart Agriculture Platform
 
 ## Overview
-This project was developed as part of the **Projet Intégré Web (PIWeb) – 2A5 Engineering Program** at **Esprit School of Engineering** (Academic Year 2026–2027).
+This project was developed as part of the **[PI] – [Nth] Year Engineering Program** at **Esprit School of Engineering** (Academic Year 2026–2027).
 AQUINTIQ is a web platform linked to a solar-powered smart irrigation prototype (ESP32, soil-moisture sensor, pump, battery, solar panel). It helps small farmers manage plots, irrigation, crops, training and a marketplace with a more sustainable use of water and energy.
 
 ## Features
@@ -35,41 +35,17 @@ assets     -> css, js, img, lib
 
 ## Academic Context
 Developed at **Esprit School of Engineering – Tunisia**
-PIWeb 2A5 | 2026–2027
-
-## Security
-- Sessions: `session_regenerate_id(true)` at login, `use_strict_mode`, HttpOnly + SameSite cookies, 30-minute inactivity expiry, logout by POST + CSRF token (PHPSESSID cookie deleted)
-- Access control: the whole Back Office requires a logged-in **Administrateur** (not logged in → redirect to login, wrong role → HTTP 403)
-- CSRF token on every POST form, `htmlspecialchars` on every output, PDO prepared statements (`ATTR_EMULATE_PREPARES = false`), `password_hash` / `password_verify`
-- HTTP headers: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy`
-- Validation on all forms: JavaScript (`assets/js/validate.js`, `login.js`) **and** PHP (server side, always authoritative)
+[PI] – [Class] | 2026–2027
 
 ## Getting Started
-### With XAMPP (Windows)
-1. Install [XAMPP](https://www.apachefriends.org/) and start **Apache** and **MySQL** from the control panel.
-2. Clone the repository into `C:\xampp\htdocs\`:
 ```bash
-git clone https://github.com/yousssefbenounaissa/Esprit-PIweb-2A5-2027-Aquintiq.git
-cd Esprit-PIweb-2A5-2027-Aquintiq
-```
-3. Open `http://localhost/phpmyadmin`, go to **Import** and import `database/schema.sql` (creates the `aquintiq` database, the tables and the 3 roles).
-4. Check `config.php` (defaults for XAMPP: host `localhost`, db `aquintiq`, user `root`, empty password).
-5. Open the site:
-   - Front Office: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=home`
-   - Login / sign up: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=login`
-   - Back Office (administrators only): `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=admin-dashboard`
-
-### Administrator account
-`database/schema.sql` creates a default administrator (Ahmed Hech, `hechahmed5@gmail.com`; the password is stored hashed). If the database already exists, run `database/seed_admin.sql` in phpMyAdmin.
-
-Other administrators: new sign-ups are always **Agriculteur**. Sign up once, then in phpMyAdmin open table `user` and set that account's `role_id` to `3` (Administrateur). From then on, admins manage users and roles in **Back Office → Utilisateurs**.
-
-### Without XAMPP (PHP built-in server)
-```bash
+git clone https://github.com/<owner>/Esprit-[PI]-[Classe]-2026-AQUINTIQ.git
+cd Esprit-[PI]-[Classe]-2026-AQUINTIQ
 php -S localhost:8000
-# http://localhost:8000/index.php?page=home
+# Front Office: http://localhost:8000/index.php?page=home
+# Back Office : http://localhost:8000/index.php?page=admin-dashboard
 ```
-(MySQL must still be running with `database/schema.sql` imported.)
+Or copy the folder into `htdocs` (XAMPP) / `www` (WAMP). Configure the database in `config.php`.
 
 ## Acknowledgments
 Thanks to the Esprit School of Engineering teaching staff for their guidance.

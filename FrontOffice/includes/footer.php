@@ -7,7 +7,7 @@
       <p>Irrigation solaire pour les petites exploitations. Projet d'étudiants d'Esprit School of Engineering.</p>
     </div>
     <div>
-      <h4>Modules</h4>
+      <h4>Nos services</h4>
       <ul><?php foreach (array_filter(modules(), fn($m) => $m['front']) as $k => $m): ?><li><a href="<?= url($k) ?>"><?= e($m['label']) ?></a></li><?php endforeach; ?></ul>
     </div>
     <div>

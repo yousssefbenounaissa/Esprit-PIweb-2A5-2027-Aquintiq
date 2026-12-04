@@ -1,9 +1,8 @@
 <?php
-// Point d’entrée unique : index.php?page=home (Front Office) | index.php?page=admin-dashboard (Back Office, administrateurs)
+// Point d'entrée unique : index.php?page=home (Front Office) | index.php?page=admin-dashboard (Back Office)
 declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/app/helpers.php';
-
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 spl_autoload_register(function (string $class): void {
