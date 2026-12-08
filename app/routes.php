@@ -20,7 +20,7 @@ return [
   'planting' => ['ModuleController', 'show', ['planting']],
   'training' => ['ModuleController', 'show', ['training']],
   'equipment' => ['ModuleController', 'show', ['equipment']],
-  'partners' => ['ModuleController', 'show', ['partners']],
+  'partners' => ['PartnerController', 'index'],
   // ---------- Back Office (administrateurs) ----------
   'admin-dashboard' => ['DashboardController', 'index'],
   'admin-users' => ['UserController', 'index'],
@@ -32,5 +32,9 @@ return [
   'admin-planting' => ['ModuleController', 'admin', ['planting']],
   'admin-training' => ['ModuleController', 'admin', ['training']],
   'admin-equipment' => ['ModuleController', 'admin', ['equipment']],
-  'admin-partners' => ['ModuleController', 'admin', ['partners']],
+  'admin-partners' => ['PartnersAdminController', 'index'],
+  'admin-partner-form' => ['PartnersAdminController', 'partnerForm'],
+  'admin-partnership-form' => ['PartnersAdminController', 'partnershipForm'],
+  'admin-partner-delete' => ['PartnersAdminController', 'deletePartner'],
+  'admin-partnership-delete' => ['PartnersAdminController', 'deletePartnership'],
 ];

@@ -7,6 +7,7 @@ AQUINTIQ is a web platform linked to a solar-powered smart irrigation prototype 
 ## Features
 - Front Office: dashboard, plots and farms, irrigation, marketplace, training courses, equipment sharing
 - Back Office: users and roles, farms and plots, IoT devices, crops, irrigation settings, statistics
+- Partners: public partnership requests, Admin approval/rejection, and QR-code-free partner details
 - Role-based access (farmer, technician, administrator)
 
 ## Tech Stack
@@ -62,7 +63,8 @@ git clone https://github.com/yousssefbenounaissa/Esprit-PIweb-2A5-2027-Aquintiq.
 cd Esprit-PIweb-2A5-2027-Aquintiq
 ```
 3. Open `http://localhost/phpmyadmin`, go to **Import** and import `database/schema.sql` (creates the `aquintiq` database, the tables and the 3 roles).
-4. Check `config.php` (defaults for XAMPP: host `localhost`, db `aquintiq`, user `root`, empty password).
+4. Import `database/upgrade_partner_requests.sql` in the same database to activate the Front Office partner-request form and the Admin approval/rejection workflow.
+5. Check `config.php` (defaults for XAMPP: host `localhost`, db `aquintiq`, user `root`, empty password).
 5. Open the site:
    - Front Office: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/` (accueil)
    - Login / sign up: `http://localhost/Esprit-PIweb-2A5-2027-Aquintiq/index.php?page=login`
@@ -92,3 +94,11 @@ Thanks to the Esprit School of Engineering teaching staff for their guidance.
 - **Mode démonstration** : sur votre propre machine (XAMPP), si l'envoi d'e-mails n'est pas configuré, la page affiche directement le lien de réinitialisation (jamais pour un visiteur distant). Rien à configurer pour tester.
 - **Envoi réel des e-mails (Gmail)** : le projet contient un envoi SMTP intégré, aucune configuration de XAMPP n'est nécessaire. Copiez `config.local.php.example` en `config.local.php` (ignoré par Git) et remplissez-le, ou décommentez les lignes `MAIL_SMTP_*` de `config.php` et mettez votre adresse Gmail et un **mot de passe d'application Google** (compte Google > Sécurité > activer la validation en 2 étapes > « Mots de passe des applications »). Décommentez aussi `APP_URL` (adresse de votre site) pour que le lien de l'e-mail soit correct.
 - **Sans configuration** : le message n'est pas perdu, il est enregistré dans `app/storage/mails/*.txt` (dossier protégé par `.htaccess`) : ouvrez le fichier pour copier le lien (pratique pour une démonstration).
+
+
+## Correctif du module Partenaires
+Si le formulaire Front Office affiche une erreur d'envoi ou si le Back Office affiche une erreur de lecture,
+importez `database/fix_partner_module.sql` dans phpMyAdmin, après avoir sélectionné la base `aquintiq`.
+Cette migration crée `partner_request` si elle manque et ajoute `description` / `advantages` si nécessaire.
+Le JavaScript des fiches partenaires est également chargé sur la page Front Office : le bouton
+« Voir les coordonnées » ouvre maintenant la fiche détaillée.

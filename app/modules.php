@@ -4,6 +4,10 @@
  * 'front' => visible dans le Front Office ; l'équipe remplace ensuite chaque module par son vrai CRUD.
  */
 return [
+  'partners' => ['label'=>'Partenaires','icon'=>'handshake','front'=>true,'desc'=>'Coopératives, fournisseurs et écoles qui accompagnent AQUINTIQ : annuaire et conventions.',
+    'entities'=>[
+      ['Partenaire',['id','nom','logo','type','url','statut'],[[1,'Coopérative Al Baraka','albaraka.png','Coopérative','https://albaraka.tn','Actif'],[2,'SolarTunisie','solartunisie.png','Fournisseur','https://solartunisie.tn','Actif'],[3,'Esprit School of Engineering','esprit.png','École','https://esprit.tn','Actif']]],
+      ['Partenariat',['id','partenaire','titre','début','fin','statut'],[[1,'SolarTunisie','Fourniture de panneaux solaires','2026-09-01','2027-08-31','En cours'],[2,'Coopérative Al Baraka','Vente de récoltes','2026-10-15','2027-10-14','En cours']]]]],
   'users' => ['label'=>'Utilisateurs','icon'=>'users','front'=>false,'desc'=>'Les comptes, leurs rôles et leurs droits d\'accès.',
     'entities'=>[
       ['Rôle',['id','nom','description'],[[1,'Administrateur','Gère toute la plateforme'],[2,'Agriculteur','Gère ses fermes et ses ventes'],[3,'Technicien','Suit les fermes qui lui sont affectées']]],
@@ -32,8 +36,5 @@ return [
     'entities'=>[
       ['Équipement',['id','nom','type','prix_jour','statut'],[[1,'Tracteur Massey','Tracteur','80 DT','Disponible'],[2,'Pulvérisateur 200 L','Traitement','15 DT','Réservé']]],
       ['Réservation',['id','équipement','du','au','statut'],[[1,'Pulvérisateur 200 L','2026-12-01','2026-12-02','Confirmée']]]]],
-  'partners' => ['label'=>'Partenaires','icon'=>'handshake','front'=>true,'desc'=>'Coopératives, fournisseurs et écoles qui accompagnent AQUINTIQ : annuaire et conventions.',
-    'entities'=>[
-      ['Partenaire',['id','nom','logo','type','url','ville','statut'],[[1,'Coopérative Al Baraka','albaraka.png','Coopérative','https://albaraka.tn','Kairouan','Actif'],[2,'SolarTunisie','solartunisie.png','Fournisseur','https://solartunisie.tn','Tunis','Actif'],[3,'Esprit School of Engineering','esprit.png','École','https://esprit.tn','Ariana','Actif']]],
-      ['Partenariat',['id','partenaire','titre','début','fin','statut'],[[1,'SolarTunisie','Fourniture de panneaux solaires','2026-09-01','2027-08-31','En cours'],[2,'Coopérative Al Baraka','Vente de récoltes','2026-10-15','2027-10-14','En cours']]]]],
+
 ];
