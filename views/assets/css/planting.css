@@ -1,0 +1,15 @@
+/* Module Plans de plantation – Front Office (cartes de plan) */
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1.4rem;margin:1.4rem 0 2.6rem}
+.pl-card{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--leaf);border-radius:4px 24px 4px 4px;padding:1.3rem 1.4rem;display:flex;flex-direction:column;gap:.6rem}
+.pl-card h3{margin:0;font-size:1.08rem}
+.pl-meta{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.84rem;color:var(--muted)}
+.pl-meta b{color:var(--navy)}
+.pl-tasks{list-style:none;margin:.3rem 0 0;padding:0;display:grid;gap:.4rem}
+.pl-tasks li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:.88rem}
+.pl-tasks li.done{background:#f6fbf3;border-color:#cfe7c8}
+.pl-tasks li.done .pl-t{text-decoration:line-through;color:var(--muted)}
+.pl-tasks small{color:var(--muted)}
+.pl-tasks .inline-form{display:inline;margin:0}
+.pl-tasks .link-btn{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--sky);cursor:pointer}
+.pl-empty{padding:2rem;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:8px;margin:1.4rem 0}
+.pl-actions{display:flex;gap:.8rem;align-items:center}

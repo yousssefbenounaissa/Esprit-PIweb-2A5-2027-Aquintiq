@@ -3,7 +3,7 @@ CREATE DATABASE IF NOT EXISTS aquintiq CHARACTER SET utf8mb4 COLLATE utf8mb4_gen
 USE aquintiq;
 
 CREATE TABLE role (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(30) NOT NULL UNIQUE) ENGINE=InnoDB;
-INSERT INTO role (name) VALUES ('Agriculteur'),('Technicien'),('Administrateur');
+INSERT INTO role (name) VALUES ('Agriculteur'),('Technicien'),('Administrateur'),('Acheteur');
 
 CREATE TABLE user (
   id INT AUTO_INCREMENT PRIMARY KEY, role_id INT NOT NULL, name VARCHAR(80) NOT NULL,
@@ -21,13 +21,22 @@ CREATE TABLE password_reset (
 CREATE TABLE farm (
   id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, technician_id INT NULL,
   name VARCHAR(80) NOT NULL, region VARCHAR(60), area_ha DECIMAL(8,2),
+  water_source ENUM('Puits','Forage','Réseau SONEDE','Barrage / oued','Eau de pluie') NULL, description VARCHAR(255) NULL,
+  latitude DECIMAL(9,6) NULL, longitude DECIMAL(9,6) NULL,
   FOREIGN KEY (owner_id) REFERENCES user(id), FOREIGN KEY (technician_id) REFERENCES user(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 CREATE TABLE crop (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(60) NOT NULL, water_need_mm INT) ENGINE=InnoDB;
 CREATE TABLE plot (
   id INT AUTO_INCREMENT PRIMARY KEY, farm_id INT NOT NULL, crop_id INT NULL, label VARCHAR(40) NOT NULL,
   area_ha DECIMAL(8,2), soil_moisture TINYINT UNSIGNED,
+  soil_type ENUM('Argileux','Sableux','Limoneux','Calcaire','Mixte') NULL,
+  irrigation_type ENUM('Goutte-à-goutte','Aspersion','Gravitaire','Manuel') NULL,
+  ph DECIMAL(3,1) NULL, planting_date DATE NULL, notes VARCHAR(255) NULL,
   FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (crop_id) REFERENCES crop(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+CREATE TABLE farm_technician (
+  farm_id INT NOT NULL, user_id INT NOT NULL, PRIMARY KEY (farm_id, user_id),
+  FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 INSERT INTO crop (name, water_need_mm) VALUES ('Tomate',600),('Pomme de terre',500),('Olivier',400),('Blé',450),('Piment',550),('Dattier',900),('Orge',350);
 
@@ -46,13 +55,17 @@ CREATE TABLE irrigation_event (
 -- Module Marketplace
 CREATE TABLE product (
   id INT AUTO_INCREMENT PRIMARY KEY, seller_id INT NOT NULL, name VARCHAR(80) NOT NULL,
-  price_dt DECIMAL(8,3) NOT NULL, stock INT DEFAULT 0, status ENUM('Publié','Brouillon') DEFAULT 'Publié',
+  category VARCHAR(30) NOT NULL DEFAULT 'Autres', description VARCHAR(500) NULL,
+  price_dt DECIMAL(8,3) NOT NULL, unit VARCHAR(10) NOT NULL DEFAULT 'kg', stock INT NOT NULL DEFAULT 0, image VARCHAR(60) NULL,
+  status ENUM('Publié','Brouillon') NOT NULL DEFAULT 'Publié', created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (seller_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
 CREATE TABLE shop_order (
   id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, buyer_id INT NOT NULL, quantity INT NOT NULL DEFAULT 1,
-  status ENUM('En attente','Confirmée','Livrée','Annulée') DEFAULT 'En attente', ordered_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (product_id) REFERENCES product(id), FOREIGN KEY (buyer_id) REFERENCES user(id)
+  unit_price_dt DECIMAL(8,3) NOT NULL DEFAULT 0,
+  status ENUM('En attente','Confirmée','Livrée','Annulée') NOT NULL DEFAULT 'En attente', ordered_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  ship_name VARCHAR(80), ship_phone VARCHAR(20), ship_address VARCHAR(160), ship_city VARCHAR(60), ship_region VARCHAR(40), ship_postal VARCHAR(10), ship_note VARCHAR(255),
+  FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE, FOREIGN KEY (buyer_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
 
 -- Module Plantation
@@ -66,23 +79,55 @@ CREATE TABLE plan_task (
   FOREIGN KEY (plan_id) REFERENCES planting_plan(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Module Formation
-CREATE TABLE course (
-  id INT AUTO_INCREMENT PRIMARY KEY, trainer_id INT NOT NULL, title VARCHAR(120) NOT NULL,
+-- Module Formations : une formation contient plusieurs cours (leçons) ; les inscriptions, avis et questions sont liés à la formation.
+CREATE TABLE formation (
+  id INT AUTO_INCREMENT PRIMARY KEY, trainer_id INT NOT NULL, title VARCHAR(120) NOT NULL, description TEXT NULL,
   level ENUM('Débutant','Intermédiaire','Avancé') DEFAULT 'Débutant', duration_h INT,
+  capacity SMALLINT UNSIGNED NOT NULL DEFAULT 30, status ENUM('Publié','Brouillon') NOT NULL DEFAULT 'Publié',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (trainer_id) REFERENCES user(id)
+) ENGINE=InnoDB;
+CREATE TABLE course (
+  id INT AUTO_INCREMENT PRIMARY KEY, formation_id INT NOT NULL, title VARCHAR(120) NOT NULL,
+  description TEXT NULL, article TEXT NULL, video_url VARCHAR(500) NULL,
+  duration_h SMALLINT UNSIGNED NOT NULL DEFAULT 1, sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  FOREIGN KEY (formation_id) REFERENCES formation(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE course_link (
+  id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, url VARCHAR(2048) NOT NULL,
+  FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 CREATE TABLE enrollment (
   id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, user_id INT NOT NULL,
-  status VARCHAR(20) DEFAULT 'Inscrit', enrolled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('Inscrit','En cours','Terminé','Annulé') NOT NULL DEFAULT 'Inscrit', progress TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  completed_courses TEXT NULL, enrolled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (course_id, user_id),
-  FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+  FOREIGN KEY (course_id) REFERENCES formation(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE course_review (
+  id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, user_id INT NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL, comment VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (course_id, user_id),
+  FOREIGN KEY (course_id) REFERENCES formation(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE course_chat_message (
+  id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, farmer_id INT NOT NULL,
+  sender_id INT NOT NULL, body TEXT NOT NULL, sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, read_at DATETIME NULL,
+  FOREIGN KEY (course_id) REFERENCES formation(id) ON DELETE CASCADE,
+  FOREIGN KEY (farmer_id) REFERENCES user(id) ON DELETE CASCADE, FOREIGN KEY (sender_id) REFERENCES user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE training_search (
+  id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, label VARCHAR(80) NOT NULL,
+  keyword VARCHAR(80) NOT NULL DEFAULT '', level VARCHAR(20) NULL, max_duration_h SMALLINT UNSIGNED NULL,
+  only_open TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, label), FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Module Équipement
 CREATE TABLE equipment (
   id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, name VARCHAR(80) NOT NULL, type VARCHAR(40),
-  daily_rate_dt DECIMAL(8,3), status ENUM('Disponible','Loué','Maintenance') DEFAULT 'Disponible',
+  daily_rate_dt DECIMAL(8,3), status ENUM('Disponible','Loué','Maintenance') DEFAULT 'Disponible', photo VARCHAR(60) NULL,
   FOREIGN KEY (owner_id) REFERENCES user(id)
 ) ENGINE=InnoDB;
 CREATE TABLE booking (
@@ -93,13 +138,19 @@ CREATE TABLE booking (
 
 -- Module Partenaires
 CREATE TABLE partner (
-  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, logo VARCHAR(150), type ENUM('Coopérative','Fournisseur','École','Institution','Autre') DEFAULT 'Autre',
-  url VARCHAR(200), city VARCHAR(60), status ENUM('Actif','Inactif') DEFAULT 'Actif'
+  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, type ENUM('Coopérative','Fournisseur','École','Institution','Autre') NOT NULL DEFAULT 'Autre',
+  email VARCHAR(120) NOT NULL UNIQUE, phone VARCHAR(20), address VARCHAR(255), url VARCHAR(200), logo VARCHAR(60), description TEXT, advantages TEXT,
+  status ENUM('Actif','Inactif') NOT NULL DEFAULT 'Actif'
 ) ENGINE=InnoDB;
 CREATE TABLE partnership (
-  id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, start_date DATE, end_date DATE,
-  status ENUM('Brouillon','En cours','Terminé') DEFAULT 'Brouillon',
+  id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, description TEXT, start_date DATE NOT NULL, end_date DATE NOT NULL,
+  budget_dt DECIMAL(11,3) NOT NULL DEFAULT 0, status ENUM('En préparation','En cours','Terminé') NOT NULL DEFAULT 'En préparation',
   FOREIGN KEY (partner_id) REFERENCES partner(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE partner_request (
+  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, type VARCHAR(60) NOT NULL DEFAULT 'Autre', email VARCHAR(120) NOT NULL, phone VARCHAR(20), address VARCHAR(255),
+  url VARCHAR(200), message TEXT, status ENUM('En attente','Approuvée','Refusée') NOT NULL DEFAULT 'En attente',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at DATETIME NULL
 ) ENGINE=InnoDB;
 
 -- Formulaire de contact (Front Office)

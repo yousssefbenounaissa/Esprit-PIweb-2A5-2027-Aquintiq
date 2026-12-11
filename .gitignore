@@ -5,3 +5,12 @@ config.local.php
 node_modules/
 uploads/avatars/*
 !uploads/avatars/.gitkeep
+uploads/products/*
+!uploads/products/.gitkeep
+uploads/partners/*
+!uploads/partners/.gitkeep
+uploads/equipment/*
+!uploads/equipment/.gitkeep
+uploads/training/*
+!uploads/training/.gitkeep
+storage/demo-*.done

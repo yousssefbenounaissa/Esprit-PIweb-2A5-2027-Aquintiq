@@ -1,0 +1,11 @@
+{
+  "name": "aquintiq-irrigation-module",
+  "private": true,
+  "description": "Source du module Irrigation (React + TypeScript). Le résultat compilé est dans ../assets/irrigation/.",
+  "scripts": {
+    "build": "esbuild src/entry.tsx --bundle --minify --format=iife --jsx=automatic --alias:@=./src --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../views/assets/irrigation/irrigation-app.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
+  "devDependencies": { "esbuild": "^0.24.0", "typescript": "^5.6.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0" }
+}

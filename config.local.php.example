@@ -2,7 +2,7 @@
 // Copiez ce fichier en « config.local.php » (même dossier) et remplissez-le. Il n'est jamais envoyé sur GitHub.
 // Ne le renommez pas config.php : il s'ajoute à config.php, il ne le remplace pas.
 
-// Adresse du site (pour le lien dans l'e-mail)
+// Adresse du site = adresse du dossier du projet (utilisée dans le lien de l'e-mail). Si vous la supprimez, elle est déduite de la requête.
 const APP_URL = 'http://localhost/Esprit-PIweb-2A5-2027-Aquintiq';
 
 // Compte qui ENVOIE les e-mails du site à tous les utilisateurs (Gmail + mot de passe d'application Google de 16 lettres,

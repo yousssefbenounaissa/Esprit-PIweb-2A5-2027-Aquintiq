@@ -1,25 +1,20 @@
-# Architecture du projet (atelier « Template Integration » + atelier Sécurité + exemple du cours)
+# Structure du projet (suit l'exemple du cours « mon-projet-activites »)
 
 ```
-index.php              point d'entrée unique : index.php?page=<clé> → appelle le contrôleur désigné par app/routes.php
-config.php             classe config : config::getConnexion()
-app/
-  helpers.php          fonctions utilitaires (url, asset, CSRF, flash, rôles…)
-  routes.php           table des routes : clé de page => [Contrôleur, méthode, arguments]
-  init.php             session durcie, en-têtes de sécurité, expiration
-  modules.php          descriptions des modules
-  Controllers/         Controller.php (base : db() et render()) + contrôleurs de pages (Home, About, Contact, Dashboard, Module, Auth, Account, Error)
-                       + 1 contrôleur CRUD par entité (UserController, FarmController…) qui porte aussi les pages de son module
-  Models/              Model.php (base) + 1 entité par table (attributs privés, getters/setters, fromArray)
-  Views/
-    assets/            css, fonts, images, js, lib, scss
-    layout.php         mise en page Back Office  (partials : head, sidebar, header, footer, scripts)
-    layout_front.php   mise en page Front Office (includes : head, spinner, navbar, footer, scripts)
-    pages/             vues = HTML uniquement (aucun require, aucune requête) ; les données viennent du contrôleur
-database/              schema.sql
-uploads/               photos de profil
+config.php         classe config : config::getConnexion()
+models/            1 classe par entité (attributs privés, constructeur, getters, setters)
+controllers/       1 contrôleur par entité : addX, getAllXs, getXById, updateX, deleteX (PDO préparé)
+views/FrontOffice/ pages publiques
+views/BackOffice/  pages d'administration (réservées aux administrateurs)
+views/assets/      css, js, img, lib
+includes/          init.php (session, sécurité), helpers.php, pages.php, modules.php
+database/          schema.sql
 ```
-Fonctionnement : `index.php?page=admin-users` → `routes.php` → `UserController::index()` prépare les données
-(`requireRole`, lecture en base, traitement du POST) → `$this->render('users-liste', get_defined_vars(), null, 'back')`
-→ la vue `users-liste.php` est capturée dans `$content` → `layout.php` assemble head + sidebar + header + `$content` + footer + scripts.
-Les fichiers PHP de `app/` ne sont jamais appelés directement (`app/.htaccess`).
+Le module Utilisateurs est complet et sert de modèle : `users-liste.php`, `user-form.php`, `delete-user.php`,
+`UserController.php`, `User.php`. Les autres modules ont leurs classes prêtes et une page de départ (squelette).
+
+## Ajout : mot de passe oublié / changement de mot de passe
+- `controllers/PasswordResetController.php` : jeton à usage unique (accès aux données) ; `AccountController::changePassword`.
+- `views/FrontOffice/forgot.php`, `reset.php` (pages avec leur logique, comme chez le prof), `account-password.php` (action sans vue, comme `delete-user.php`).
+- `includes/helpers.php` : `sendMail`, `smtpSend`, `absoluteUrl`. `storage/mails/` : e-mails gardés quand l'envoi n'est pas configuré (protégé par `.htaccess`).
+- `config.local.php` (non versionné, voir `config.local.php.example`) : compte Gmail d'envoi et `APP_URL`.
