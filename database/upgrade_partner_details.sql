@@ -1,0 +1,3 @@
+-- Ajout idempotent des champs détaillés de partner.
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='partner' AND COLUMN_NAME='description')=0, 'ALTER TABLE partner ADD COLUMN description TEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='partner' AND COLUMN_NAME='advantages')=0, 'ALTER TABLE partner ADD COLUMN advantages TEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
