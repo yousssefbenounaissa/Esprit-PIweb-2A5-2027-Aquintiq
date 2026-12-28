@@ -67,7 +67,11 @@ class PartnerRequestController extends Controller {
             if ($mark->rowCount() !== 1) { $db->rollBack(); return 'Cette demande n’est plus disponible.'; }
             $r = $this->getRequestById($id);
             if ($partnerC->emailTaken((string) $r['email'])) { $db->rollBack(); return 'Un partenaire utilise déjà cette adresse e-mail.'; }
-            $partnerC->addPartner(new Partner($r['name'], $r['type'], $r['email'], $r['phone'] ?: null, $r['address'] ?: null, $r['url'] ?: null, null, $r['message'] ?: null, null, 'Actif'));
+            $newId = $partnerC->addPartner(new Partner($r['name'], $r['type'], $r['email'], $r['phone'] ?: null, $r['address'] ?: null, $r['url'] ?: null, null, $r['message'] ?: null, null, 'Actif'));
+            // Si un compte AQUINTIQ existe avec cette adresse e-mail, il peut désormais modifier la fiche
+            $uq = $db->prepare("SELECT id FROM `user` WHERE LOWER(email) = LOWER(:e)"); $uq->execute(['e' => $r['email']]);
+            $uid = $uq->fetchColumn();
+            if ($uid && !$partnerC->ownerTaken((int) $uid, null)) $partnerC->setOwner($newId, (int) $uid);
             $db->commit();
             return null;
         } catch (Throwable $e) {

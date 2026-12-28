@@ -12,10 +12,10 @@ return [
     'entities'=>[
       ['Ferme',['id','nom','localisation','superficie_ha','propriétaire'],[[1,'Ferme Ben Salah','Kairouan',12.5,'Salma Trabelsi'],[2,'Domaine El Medina','Sidi Bouzid',8.0,'Salma Trabelsi']]],
       ['Parcelle',['id','nom','surface_m2','type_sol','ferme'],[[1,'Parcelle A',2400,'Argileux','Ferme Ben Salah'],[2,'Parcelle B',1800,'Sableux','Ferme Ben Salah'],[3,'Parcelle C',3100,'Limoneux','Domaine El Medina']]]]],
-  'irrigation' => ['label'=>'Irrigation','icon'=>'drop','front'=>true,'desc'=>'Les pompes solaires et l\'historique de chaque arrosage.',
+  'irrigation' => ['label'=>'Irrigation','icon'=>'drop','front'=>true,'desc'=>'Arroser ses zones, programmer les arrosages et suivre l\'eau du réservoir.',
     'entities'=>[
-      ['Pompe',['id','nom','puissance_W','mode','statut','parcelle'],[[1,'Pompe solaire 1',120,'Auto','Active','Parcelle A'],[2,'Pompe solaire 2',90,'Manuel','Arrêtée','Parcelle B']]],
-      ['Événement d\'irrigation',['id','mode','début','durée_min','volume_L','pompe'],[[1,'Auto','06:30',25,180,'Pompe solaire 1'],[2,'Manuel','18:10',15,95,'Pompe solaire 2']]]]],
+      ['Zone d\'irrigation',['id','nom','ferme','culture','surface_m2','humidité_%'],[[1,'Zone Tomates','Ferme Ben Salah','Tomate',1200,33],[2,'Zone Olivier','Ferme Ben Salah','Olivier',800,66]]],
+      ['Programmation',['id','nom','zone','heure','durée_min','récurrence'],[[1,'Arrosage du matin','Zone Tomates','06:30',20,'Quotidien'],[2,'Arrosage du soir','Zone Olivier','18:30',25,'Hebdomadaire']]]]],
   'marketplace' => ['label'=>'Marketplace','icon'=>'shop','front'=>true,'desc'=>'Vendre ses récoltes et acheter local : tomates, huile d\'olive, dattes.',
     'entities'=>[
       ['Produit',['id','nom','prix','stock','statut','ferme'],[[1,'Tomates bio','2.5 DT/kg',120,'Publié','Ferme Ben Salah'],[2,'Huile d\'olive','28 DT/L',40,'Publié','Domaine El Medina'],[3,'Dattes Deglet Nour','18 DT/kg',60,'Publié','Domaine El Medina']]],

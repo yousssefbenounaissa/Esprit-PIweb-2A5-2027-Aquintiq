@@ -2,6 +2,7 @@
 // Ajouter (sans ?id=) ou modifier (?id=3) un partenaire : même page, comme activite-form.php chez le prof.
 require_once __DIR__ . '/../../includes/init.php';
 require_once __DIR__ . '/../../controllers/PartnerController.php';
+require_once __DIR__ . '/../../controllers/UserController.php';
 
 requireRole('Administrateur');
 $partnerC = new PartnerController();
@@ -24,16 +25,23 @@ try {
         if (!$errors) {
             $partner = $partnerC->makePartner($d, $logo);
             try {
-                if ($id === null) { $partnerC->addPartner($partner); flash('ok', 'Partenaire ajouté.'); }
-                else              { $partnerC->updatePartner($partner, $id); flash('ok', 'Partenaire modifié.'); }
-            } catch (PDOException $ex) { if ($logo !== $oldLogo) $partnerC->deleteLogo($logo); throw $ex; }
-            if ($logo !== $oldLogo) $partnerC->deleteLogo($oldLogo);   // l'ancien logo est remplacé
-            redirect('admin-partners');   // POST → Redirect → GET
+                $owner = (int) ($_POST['user_id'] ?? 0) ?: null;
+                if ($owner !== null && $partnerC->ownerTaken($owner, $id)) throw new RuntimeException('Ce compte gère déjà un autre partenaire.');
+                if ($id === null) { $nid = $partnerC->addPartner($partner); $partnerC->setOwner($nid, $owner); flash('ok', 'Partenaire ajouté.'); }
+                else              { $partnerC->updatePartner($partner, $id); $partnerC->setOwner($id, $owner); flash('ok', 'Partenaire modifié.'); }
+            } catch (RuntimeException $ex) { $errors['user_id'] = $ex->getMessage(); }
+            catch (PDOException $ex) { if ($logo !== $oldLogo) $partnerC->deleteLogo($logo); throw $ex; }
+            if ($errors) { if ($logo !== $oldLogo) $partnerC->deleteLogo($logo); }   // rien n'a été enregistré
+            else {
+                if ($logo !== $oldLogo) $partnerC->deleteLogo($oldLogo);   // l'ancien logo est remplacé
+                redirect('admin-partners');   // POST → Redirect → GET
+            }
         }
     }
 } catch (PDOException $e) {
     $errors['form'] = 'Base de données indisponible ou erreur SQL : vérifiez config.php et database/schema.sql (ou database/update-partenaires.sql).';
 }
+try { $users = (new UserController())->getAllUsers(); } catch (PDOException $e) { $users = []; }
 $defaults = ['type' => 'Coopérative', 'status' => 'Actif'];
 $f   = fn(string $k) => $d[$k] ?? ($edit[$k] ?? ($defaults[$k] ?? ''));
 $err = fn(string $k) => isset($errors[$k]) ? '<span class="field-error">' . e($errors[$k]) . '</span>' : '';
@@ -57,6 +65,7 @@ require __DIR__ . '/partials/top.php';
     <label>Adresse (facultatif)<input name="address" value="<?= e((string) $f('address')) ?>" data-label="L’adresse" data-max="255" class="<?= $cls('address') ?>"><?= $err('address') ?></label>
     <label>Site web (facultatif)<input name="url" value="<?= e((string) $f('url')) ?>" placeholder="https://…" data-label="Le site web" data-max="200" class="<?= $cls('url') ?>"><?= $err('url') ?></label>
     <label>Statut<select name="status"><?php foreach (Partner::STATUSES as $s): ?><option <?= $f('status') === $s ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?></select><?= $err('status') ?></label>
+    <label>Compte qui gère cette fiche (facultatif)<select name="user_id" class="<?= $cls('user_id') ?>"><option value="">— Aucun —</option><?php foreach ($users as $u): ?><option value="<?= (int) $u['id'] ?>" <?= (int) ($d['user_id'] ?? $_POST['user_id'] ?? ($edit['user_id'] ?? 0)) === (int) $u['id'] ? 'selected' : '' ?>><?= e($u['name']) ?> — <?= e($u['email']) ?></option><?php endforeach; ?></select><?= $err('user_id') ?></label>
     <label>Logo (PNG, JPG ou WebP, 2 Mo maximum)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="<?= $cls('logo') ?>"><?= $err('logo') ?></label>
     <?php if ($edit && partnerLogoUrl($edit['logo'] ?? null)): ?><label>Logo actuel<span class="mp-curimg"><img class="mp-img" src="<?= e((string) partnerLogoUrl($edit['logo'])) ?>" alt="Logo actuel" style="width:90px;height:auto"> <span><input type="checkbox" name="remove_logo" value="1"> Retirer</span></span></label><?php endif; ?>
     <label class="full">Description (facultatif)<textarea name="description" rows="4" maxlength="1500" data-label="La description" data-max="1500" placeholder="Présentez l’organisation et son activité..."><?= e((string) $f('description')) ?></textarea><?= $err('description') ?></label>

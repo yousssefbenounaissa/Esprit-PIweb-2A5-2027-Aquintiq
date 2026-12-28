@@ -6,6 +6,34 @@ require_once __DIR__ . '/../models/Partner.php';
 /** Accès à la table `partner` (PDO, requêtes préparées), règles de validation et gestion du logo. Les erreurs PDO remontent à la page, qui affiche un message. */
 class PartnerController extends Controller {
 
+    /** Auto-réparation : ajoute `user_id` (compte propriétaire de la fiche) si la base a été importée avant cette fonction. */
+    public function __construct() {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+        $db = config::getConnexion();
+        try { $db->query("SELECT `user_id` FROM `partner` LIMIT 1")->closeCursor(); }
+        catch (PDOException $e) { try { $db->exec("ALTER TABLE `partner` ADD COLUMN `user_id` INT NULL"); } catch (PDOException $e2) { /* table absente */ } }
+    }
+
+    /** Fiche partenaire gérée par ce compte (ou null). */
+    public function getPartnerByUser(int $userId): ?array {
+        $q = config::getConnexion()->prepare("SELECT * FROM `partner` WHERE user_id = :u ORDER BY id LIMIT 1");
+        $q->execute(['u' => $userId]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function setOwner(int $partnerId, ?int $userId): void {
+        config::getConnexion()->prepare("UPDATE `partner` SET user_id = :u WHERE id = :id")->execute(['u' => $userId, 'id' => $partnerId]);
+    }
+
+    /** Le compte est-il déjà lié à un autre partenaire ? */
+    public function ownerTaken(int $userId, ?int $exceptPartnerId): bool {
+        $q = config::getConnexion()->prepare("SELECT id FROM `partner` WHERE user_id = :u" . ($exceptPartnerId ? " AND id <> :id" : ""));
+        $q->execute($exceptPartnerId ? ['u' => $userId, 'id' => $exceptPartnerId] : ['u' => $userId]);
+        return (bool) $q->fetch();
+    }
+
     public function addPartner(Partner $partner): int {
         $sql = "INSERT INTO `partner` (`name`, `type`, `email`, `phone`, `address`, `url`, `logo`, `description`, `advantages`, `status`) VALUES (:name, :type, :email, :phone, :address, :url, :logo, :description, :advantages, :status)";
         $db = config::getConnexion();

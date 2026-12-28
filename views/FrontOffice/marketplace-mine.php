@@ -57,14 +57,15 @@ require __DIR__ . '/includes/top.php';
   <?php if (!canSell() && !empty($flash)): ?><div class="flash <?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div><?php endif; ?>
   <h2 class="tbl-title"><?= count($orders) ?> commande<?= count($orders) > 1 ? 's' : '' ?> passée<?= count($orders) > 1 ? 's' : '' ?></h2>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>N°</th><th>Produit</th><th>Vendeur</th><th>Quantité</th><th>Total</th><th>Date</th><th>Statut</th></tr></thead>
+    <thead><tr><th>N°</th><th>Produit</th><th>Vendeur</th><th>Quantité</th><th>Total</th><th>Date</th><th>Statut</th><th class="r">Reçu</th></tr></thead>
     <tbody>
     <?php foreach ($orders as $o): ?>
       <tr><td>#<?= (int) $o['id'] ?></td><td><?= e($o['product_name']) ?></td><td><?= e($o['seller_name']) ?></td>
         <td><?= e(qty($o['quantity'])) ?> <?= e($o['unit']) ?></td><td><?= e(dt($o['quantity'] * (float) $o['unit_price_dt'])) ?></td>
-        <td><?= e(date('d/m/Y', strtotime((string) $o['ordered_at']))) ?></td><td><?= chip((string) $o['status']) ?></td></tr>
+        <td><?= e(date('d/m/Y', strtotime((string) $o['ordered_at']))) ?></td><td><?= chip((string) $o['status']) ?></td>
+        <td class="r"><a class="mp-btn" href="<?= e(url('order-receipt', ['id' => (int) $o['id'], 'dl' => 1])) ?>" title="Télécharger le reçu en PDF">Reçu PDF</a></td></tr>
     <?php endforeach; ?>
-    <?php if (!$orders): ?><tr><td colspan="7" class="mp-none">Vous n’avez encore passé aucune commande.</td></tr><?php endif; ?>
+    <?php if (!$orders): ?><tr><td colspan="8" class="mp-none">Vous n’avez encore passé aucune commande.</td></tr><?php endif; ?>
     </tbody></table></div>
 </div>
 <?php

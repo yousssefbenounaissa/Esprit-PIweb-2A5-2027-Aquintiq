@@ -118,6 +118,71 @@ class OrderController extends Controller {
         }
     }
 
+    /** Données du reçu PDF : commande + produit + vendeur + acheteur. */
+    public function getReceiptData(int $id): ?array {
+        $q = config::getConnexion()->prepare("SELECT o.*, p.name AS product_name, p.unit, p.seller_id, s.name AS seller_name, b.name AS buyer_name, b.email AS buyer_email
+            FROM `shop_order` o JOIN `product` p ON p.id = o.product_id JOIN `user` s ON s.id = p.seller_id JOIN `user` b ON b.id = o.buyer_id WHERE o.id = :id");
+        $q->execute(['id' => $id]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Génère le reçu PDF d'une commande (chaîne binaire). */
+    public function buildReceiptPdf(array $o): string {
+        require_once __DIR__ . '/../includes/pdf.php';
+        $pdf = new SimplePdf(); $green = [0.18, 0.49, 0.2]; $grey = [0.4, 0.4, 0.4];
+        $pdf->rect(0, 0, $pdf->w, 90, $green);
+        $pdf->text(40, 48, APP_NAME, 24, true, [1, 1, 1]);
+        $pdf->text(40, 68, 'Marketplace agricole', 10, false, [0.85, 0.95, 0.85]);
+        $pdf->text($pdf->w - 40, 48, 'REÇU DE COMMANDE', 16, true, [1, 1, 1], 'r');
+        $pdf->text($pdf->w - 40, 68, 'N° ' . str_pad((string) $o['id'], 6, '0', STR_PAD_LEFT), 11, false, [0.85, 0.95, 0.85], 'r');
+        $y = 125;
+        $pdf->text(40, $y, 'Date', 9, false, $grey);                    $pdf->text(40, $y + 14, date('d/m/Y H:i', strtotime((string) $o['ordered_at'])), 11, true);
+        $pdf->text(200, $y, 'Statut', 9, false, $grey);                 $pdf->text(200, $y + 14, (string) $o['status'], 11, true);
+        $pdf->text(340, $y, 'Vendeur', 9, false, $grey);                $pdf->text(340, $y + 14, (string) $o['seller_name'], 11, true);
+        $y = 185;
+        $pdf->text(40, $y, 'ACHETEUR', 9, true, $green);
+        $pdf->text(40, $y + 16, (string) ($o['ship_name'] ?: $o['buyer_name']), 11, true);
+        $pdf->text(40, $y + 31, (string) $o['buyer_email'], 10, false, $grey);
+        $pdf->text(320, $y, 'LIVRAISON', 9, true, $green);
+        $yy = $y + 16;
+        if (!empty($o['ship_address'])) {
+            $yy = $pdf->para(320, $yy, (string) $o['ship_address'], 235, 10, 13);
+            $pdf->text(320, $yy, trim($o['ship_postal'] . ' ' . $o['ship_city']) . ($o['ship_region'] ? ' (' . $o['ship_region'] . ')' : ''), 10); $yy += 13;
+            if (!empty($o['ship_phone'])) { $pdf->text(320, $yy, 'Tél. : ' . $o['ship_phone'], 10, false, $grey); $yy += 13; }
+        } else { $pdf->text(320, $yy, 'Non renseignée', 10, false, $grey); }
+        $y = 275;
+        $pdf->rect(40, $y, $pdf->w - 80, 24, [0.93, 0.96, 0.93]);
+        $pdf->text(48, $y + 16, 'Produit', 10, true);
+        $pdf->text(330, $y + 16, 'Quantité', 10, true, [0.1, 0.1, 0.1], 'r');
+        $pdf->text(440, $y + 16, 'Prix unitaire', 10, true, [0.1, 0.1, 0.1], 'r');
+        $pdf->text($pdf->w - 48, $y + 16, 'Total', 10, true, [0.1, 0.1, 0.1], 'r');
+        $y += 46; $total = (float) $o['quantity'] * (float) $o['unit_price_dt'];
+        $pdf->text(48, $y, mb_strimwidth((string) $o['product_name'], 0, 46, '…'), 11);
+        $pdf->text(330, $y, qty($o['quantity']) . ' ' . $o['unit'], 11, false, [0.1, 0.1, 0.1], 'r');
+        $pdf->text(440, $y, dt($o['unit_price_dt']), 11, false, [0.1, 0.1, 0.1], 'r');
+        $pdf->text($pdf->w - 48, $y, dt($total), 11, false, [0.1, 0.1, 0.1], 'r');
+        $pdf->line(40, $y + 14, $pdf->w - 40);
+        $y += 46;
+        $pdf->rect(340, $y - 18, $pdf->w - 380, 34, $green);
+        $pdf->text(352, $y + 4, 'TOTAL À PAYER', 11, true, [1, 1, 1]);
+        $pdf->text($pdf->w - 52, $y + 4, dt($total), 13, true, [1, 1, 1], 'r');
+        // Cachet et signature
+        $blue = [0.1, 0.22, 0.55]; $sy = $y + 120;
+        $pdf->text(48, $sy - 20, 'Cachet et signature', 9, true, $green);
+        $pdf->line(40, $sy - 12, $pdf->w - 40, [0.85, 0.85, 0.85]);
+        $pdf->stamp(420, $sy + 62, 64, $blue, 'AQUINTIQ', 'MARKETPLACE AGRICOLE', 'TUNISIE · ' . date('Y'), 'REÇU VALIDÉ');
+        // signature manuscrite, centrée exactement sur le cachet
+        $P = fn(float $x, float $y) => [420 + ($x - 400) * 0.8, $sy + 62 + 4 + ($y - 66) * 0.8];
+        $seg = function (array $pts) use ($P): array { $o = []; foreach ($pts as $q) { [$a, $b] = $P($q[0], $q[1]); [$c, $d] = $P($q[2], $q[3]); [$e, $f] = $P($q[4], $q[5]); array_push($o, [$a, $b, $c, $d, $e, $f]); } return $o; };
+        $pdf->path($P(330, 74), $seg([[342, 34, 352, 34, 358, 66], [362, 88, 370, 44, 380, 48], [392, 54, 384, 80, 398, 70], [410, 62, 416, 56, 426, 66], [438, 78, 452, 58, 470, 62]]), [0.05, 0.12, 0.4], 1.8);
+        $pdf->path($P(336, 92), $seg([[380, 84, 430, 98, 478, 88]]), [0.05, 0.12, 0.4], 1.0);
+        $pdf->text(420, $sy + 144, 'Le service Marketplace ' . APP_NAME, 9, false, $grey, 'c');
+        if (!empty($o['ship_note'])) { $pdf->text(40, $y + 50, 'Note de livraison', 9, true, $green); $pdf->para(40, $y + 64, (string) $o['ship_note'], 400, 10, 13, $grey); }
+        $pdf->line(40, 780, $pdf->w - 40);
+        $pdf->text(40, 798, 'Reçu généré automatiquement par ' . APP_NAME . ' le ' . date('d/m/Y H:i') . '. Document informatif, sans valeur de facture fiscale.', 8, false, $grey);
+        return $pdf->output();
+    }
+
     // ---------- Coordonnées de livraison + e-mail de confirmation ----------
     public function setDelivery(int $orderId, array $d): void {
         $sql = "UPDATE `shop_order` SET ship_name = :n, ship_phone = :p, ship_address = :a, ship_city = :c, ship_region = :r, ship_postal = :z, ship_note = :note WHERE id = :id";
@@ -151,7 +216,7 @@ class OrderController extends Controller {
         $total = 0.0; $rows = '';
         foreach ($lines as $l) {
             $sub = $l['quantity'] * (float) $l['unit_price_dt']; $total += $sub;
-            $rows .= sprintf("  #%d  %s  -  %s %s x %s = %s\n", $l['id'], $l['name'], qty($l['quantity']), $l['unit'], dt($l['unit_price_dt']), dt($sub));
+            $rows .= sprintf("  #%d  %s  -  %s %s x %s = %s\n      Reçu PDF : %s\n", $l['id'], $l['name'], qty($l['quantity']), $l['unit'], dt($l['unit_price_dt']), dt($sub), absoluteUrl('order-receipt', ['id' => $l['id']]));
         }
         $body = "Bonjour " . $buyerName . ",\n\nMerci pour votre commande sur " . APP_NAME . " ! Elle est enregistrée (statut : En attente de confirmation par le vendeur).\n\n"
               . "VOTRE COMMANDE\n" . $rows . "\nTotal : " . dt($total) . "\n\n"

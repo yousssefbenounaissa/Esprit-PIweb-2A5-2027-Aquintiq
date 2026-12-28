@@ -16,7 +16,7 @@
     <link href="<?= asset('css/equipment.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/training.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/planting.css') ?>" rel="stylesheet">
-    <link href="<?= asset('irrigation/irrigation.css') ?>" rel="stylesheet">
+    <link href="<?= asset('css/irrigation.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/partners-front.css') ?>" rel="stylesheet">
 </head>
 <body>

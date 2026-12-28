@@ -84,3 +84,38 @@ function demoSeedPlantation(): void {
         }
     });
 }
+
+/** Irrigation : si aucune zone n'existe encore, chaque ferme qui a des parcelles reçoit des zones basées sur ses parcelles (2 au plus), un réservoir, 2 programmations et un petit historique. */
+function demoSeedIrrigation(): void {
+    demoSeedRun('irrigation', function (PDO $db, int $admin) {
+        require_once __DIR__ . '/irrigation.php';
+        irrigationEnsureSchema();
+        if ((int) $db->query("SELECT COUNT(*) FROM `irrigation_zone`")->fetchColumn() > 0) return;
+        $farms = $db->query("SELECT id FROM `farm` ORDER BY id LIMIT 20")->fetchAll(PDO::FETCH_COLUMN);
+        $insZ = $db->prepare("INSERT INTO `irrigation_zone` (`farm_id`, `plot_id`, `crop_id`, `name`, `area_m2`, `min_moisture`, `target_moisture`, `max_moisture`, `max_duration_min`, `soil_moisture`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $insS = $db->prepare("INSERT INTO `irrigation_schedule` (`zone_id`, `name`, `start_time`, `duration_min`, `recurrence`, `days`, `start_date`, `enabled`) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
+        $insO = $db->prepare("INSERT INTO `irrigation_operation` (`farm_id`, `zone_id`, `zone_name`, `started_at`, `ended_at`, `planned_min`, `duration_min`, `volume_l`, `trigger_type`, `status`, `moisture_before`, `moisture_after`)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Terminée', ?, ?)");
+        $today = irrNow();
+        foreach ($farms as $farmId) {
+            $farmId = (int) $farmId;
+            $db->prepare("INSERT INTO `irrigation_tank` (`farm_id`, `capacity_l`, `level_l`, `flow_l_min`, `min_level_pct`) SELECT ?, 5000, 3600, 20, 20 WHERE NOT EXISTS (SELECT 1 FROM `irrigation_tank` WHERE farm_id = ?)")->execute([$farmId, $farmId]);
+            $q = $db->prepare("SELECT id, label, crop_id, area_ha FROM `plot` WHERE farm_id = ? ORDER BY id LIMIT 2"); $q->execute([$farmId]); $plots = $q->fetchAll(PDO::FETCH_ASSOC);
+            $defs = [];
+            foreach ($plots as $i => $p) $defs[] = ['Zone ' . $p['label'], (int) $p['id'], $p['crop_id'] ? (int) $p['crop_id'] : null, max(50.0, min(100000.0, round((float) $p['area_ha'] * 10000))), $i === 0 ? 33 : 66];
+            if (!$defs) continue;   // seules les VRAIES parcelles de la base donnent des zones
+            $ids = [];
+            foreach ($defs as $i => [$name, $plotId, $cropId, $area, $moist]) {
+                $insZ->execute([$farmId, $plotId, $cropId, $name, $area, $i === 0 ? 40 : 45, $i === 0 ? 60 : 65, $i === 0 ? 80 : 82, 40, $moist]);
+                $ids[] = [(int) $db->lastInsertId(), $name, $moist];
+            }
+            $insS->execute([$ids[0][0], 'Arrosage du matin', '06:30', 20, 'Quotidien', null, $today->modify('-7 day')->format('Y-m-d')]);
+            if (isset($ids[1])) $insS->execute([$ids[1][0], 'Arrosage du soir', '18:30', 25, 'Hebdomadaire', '2,5', $today->modify('-7 day')->format('Y-m-d')]);
+            foreach ([[1, 0, 20, 'Planifié', 38, 52], [1, 1, 25, 'Planifié', 41, 55], [2, 0, 20, 'Planifié', 36, 50]] as [$daysAgo, $zi, $min, $trig, $mb, $ma]) {
+                if (!isset($ids[$zi])) continue;
+                $start = $today->modify("-$daysAgo day")->setTime(6, 30);
+                $insO->execute([$farmId, $ids[$zi][0], $ids[$zi][1], $start->format('Y-m-d H:i:s'), $start->modify("+$min minutes")->format('Y-m-d H:i:s'), $min, $min, $min * 20, $trig, $mb, $ma]);
+            }
+        }
+    });
+}

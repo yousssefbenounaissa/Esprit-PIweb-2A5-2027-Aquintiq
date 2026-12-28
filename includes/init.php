@@ -34,7 +34,7 @@ $_SESSION['last_activity'] = time();
 
 // ---- Compte « Acheteur » : Marketplace, panier, compte et pages publiques seulement (les autres pages du Front Office lui sont fermées) ----
 if (($_SESSION['user']['role'] ?? '') === 'Acheteur' && str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/views/FrontOffice/')) {
-    $buyerPages = ['index', 'about', 'contact', 'login', 'logout', 'forgot', 'reset', 'account', 'account-password', '403', '404'];
+    $buyerPages = ['index', 'about', 'contact', 'login', 'logout', 'forgot', 'reset', 'account', 'account-password', 'order-receipt', 'partner-edit', '403', '404'];
     $script = basename($_SERVER['SCRIPT_NAME'], '.php');
     if (!in_array($script, $buyerPages, true) && !str_starts_with($script, 'marketplace') && !str_starts_with($script, 'cart')) forbidden();
 }

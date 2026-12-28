@@ -52,6 +52,36 @@ CREATE TABLE irrigation_event (
   FOREIGN KEY (pump_id) REFERENCES pump(id) ON DELETE CASCADE, FOREIGN KEY (plot_id) REFERENCES plot(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- Module Irrigation (zones, programmations, réservoir, historique des opérations)
+CREATE TABLE irrigation_zone (
+  id INT AUTO_INCREMENT PRIMARY KEY, farm_id INT NOT NULL, plot_id INT NULL, crop_id INT NULL,
+  name VARCHAR(60) NOT NULL, area_m2 DECIMAL(10,2) NOT NULL,
+  min_moisture TINYINT UNSIGNED NOT NULL DEFAULT 40, target_moisture TINYINT UNSIGNED NOT NULL DEFAULT 60, max_moisture TINYINT UNSIGNED NOT NULL DEFAULT 80,
+  max_duration_min SMALLINT UNSIGNED NOT NULL DEFAULT 60, soil_moisture TINYINT UNSIGNED NOT NULL DEFAULT 50,
+  UNIQUE KEY uq_zone_farm_name (farm_id, name),
+  FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (plot_id) REFERENCES plot(id) ON DELETE SET NULL, FOREIGN KEY (crop_id) REFERENCES crop(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE irrigation_schedule (
+  id INT AUTO_INCREMENT PRIMARY KEY, zone_id INT NOT NULL, name VARCHAR(60) NOT NULL, start_time VARCHAR(5) NOT NULL, duration_min SMALLINT UNSIGNED NOT NULL,
+  recurrence ENUM('Une fois','Quotidien','Hebdomadaire') NOT NULL DEFAULT 'Une fois', days VARCHAR(20) NULL, start_date DATE NOT NULL, enabled TINYINT(1) NOT NULL DEFAULT 1,
+  FOREIGN KEY (zone_id) REFERENCES irrigation_zone(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE irrigation_tank (
+  farm_id INT PRIMARY KEY, capacity_l INT NOT NULL DEFAULT 5000, level_l INT NOT NULL DEFAULT 5000, flow_l_min SMALLINT UNSIGNED NOT NULL DEFAULT 20, min_level_pct TINYINT UNSIGNED NOT NULL DEFAULT 20,
+  FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE irrigation_operation (
+  id INT AUTO_INCREMENT PRIMARY KEY, farm_id INT NOT NULL, zone_id INT NULL, zone_name VARCHAR(60) NOT NULL, schedule_id INT NULL, user_id INT NULL,
+  started_at DATETIME NOT NULL, ended_at DATETIME NULL, planned_min SMALLINT UNSIGNED NOT NULL, duration_min SMALLINT UNSIGNED NOT NULL DEFAULT 0, volume_l INT NOT NULL DEFAULT 0,
+  trigger_type ENUM('Manuel','Planifié') NOT NULL DEFAULT 'Manuel', status ENUM('En cours','Terminée','Arrêtée') NOT NULL DEFAULT 'En cours',
+  moisture_before TINYINT UNSIGNED NOT NULL, moisture_after TINYINT UNSIGNED NULL,
+  FOREIGN KEY (farm_id) REFERENCES farm(id) ON DELETE CASCADE, FOREIGN KEY (zone_id) REFERENCES irrigation_zone(id) ON DELETE SET NULL,
+  FOREIGN KEY (schedule_id) REFERENCES irrigation_schedule(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 -- Module Marketplace
 CREATE TABLE product (
   id INT AUTO_INCREMENT PRIMARY KEY, seller_id INT NOT NULL, name VARCHAR(80) NOT NULL,
@@ -140,7 +170,8 @@ CREATE TABLE booking (
 CREATE TABLE partner (
   id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, type ENUM('Coopérative','Fournisseur','École','Institution','Autre') NOT NULL DEFAULT 'Autre',
   email VARCHAR(120) NOT NULL UNIQUE, phone VARCHAR(20), address VARCHAR(255), url VARCHAR(200), logo VARCHAR(60), description TEXT, advantages TEXT,
-  status ENUM('Actif','Inactif') NOT NULL DEFAULT 'Actif'
+  status ENUM('Actif','Inactif') NOT NULL DEFAULT 'Actif',
+  user_id INT NULL
 ) ENGINE=InnoDB;
 CREATE TABLE partnership (
   id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, title VARCHAR(120) NOT NULL, description TEXT, start_date DATE NOT NULL, end_date DATE NOT NULL,

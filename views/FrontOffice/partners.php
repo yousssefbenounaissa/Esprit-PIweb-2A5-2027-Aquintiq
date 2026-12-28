@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../controllers/PartnerRequestController.php';
 
 $requestC = new PartnerRequestController();
 $errors = []; $d = $requestC->cleanInput([]);
-$partners = $partnerships = [];
+$partners = $partnerships = []; $myPartner = null;
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!csrfValid()) { flash('err', 'Session expirée, veuillez réessayer.'); redirect('partners'); }
@@ -24,6 +24,7 @@ try {
             redirect('partners');   // POST → Redirect → GET
         }
     }
+    $myPartner = !empty($_SESSION['user']) ? (new PartnerController())->getPartnerByUser((int) $_SESSION['user']['id']) : null;
     $partners = (new PartnerController())->getActivePartners();
     $partnerships = (new PartnershipController())->getPublicPartnerships();
 } catch (PDOException $e) {
@@ -46,14 +47,13 @@ require __DIR__ . '/includes/top.php';
   </div>
 </header>
 
+<?php if ($myPartner): ?><div class="wrap" style="margin-top:1rem"><a class="btn btn-lime" href="<?= e(url('partner-edit')) ?>">Modifier ma fiche partenaire</a></div><?php endif; ?>
 <?php if (!empty($flash) || !empty($errors['form'])): ?>
 <div class="wrap"><div class="flash <?= !empty($errors['form']) ? 'err' : e($flash['type']) ?>" role="status"><?= e(!empty($errors['form']) ? $errors['form'] : $flash['text']) ?></div></div>
 <?php endif; ?>
 
 <section class="wrap partners-front">
-  <div class="partner-main"><h4>Partenaire institutionnel</h4>
-    <span class="partner-tile"><img src="<?= asset('img/partners/esprit-ieee-sb.png') ?>" alt="ESPRIT IEEE Student Branch" title="ESPRIT IEEE Student Branch"></span>
-    <p>ESPRIT IEEE Student Branch accompagne notre projet d'étudiants d'Esprit School of Engineering.</p></div>
+  <div class="partner-main partner-main-logo"><span class="partner-tile"><img src="<?= asset('img/partners/esprit-ieee-sb.png') ?>" alt="ESPRIT IEEE Student Branch" title="ESPRIT IEEE Student Branch"></span></div>
   <div class="partners-front-heading"><div>
     <h2>Liste des partenaires</h2>
     <p><?= count($partners) ?> partenaire<?= count($partners) > 1 ? 's' : '' ?> actif<?= count($partners) > 1 ? 's' : '' ?> — cliquez sur un partenaire pour voir sa fiche.</p>
